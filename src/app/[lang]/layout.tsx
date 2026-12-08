@@ -42,7 +42,10 @@ export default async function RootLayout({
       dir={isRtl(locale) ? "rtl" : "ltr"}
       className={`${geistSans.variable} ${plexArabic.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">
+      {/* Browser extensions add attributes to <body> (such as location="localhost")
+          before React loads. This only ignores attribute differences on this tag;
+          mismatches inside it are still reported. */}
+      <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
