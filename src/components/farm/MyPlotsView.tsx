@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import type { PlotRequest } from "@/lib/types";
 import { useAuth } from "../auth/AuthProvider";
 import { buttonClass, Card, Notice, plotColours, Spinner, StatusPill, Swatch } from "../ui";
+import { PlotAmount } from "./PlotLitres";
 import { useFarm } from "./useFarm";
 
 export function MyPlotsView({ lang, dict }: { lang: Locale; dict: Dictionary }) {
@@ -103,7 +104,7 @@ export function MyPlotsView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
                         {plot.palm_count ? ` · ${formatNumber(plot.palm_count, lang)} ${dict.common.palms}` : ""}
                       </p>
                       <p className="mt-1 text-sm text-emerald-900">
-                        {need ? fill(dict.plot.todayAmount, { litres: formatNumber(need.litres_per_palm, lang) }) : dict.today.noAmount}
+                        {need ? <PlotAmount plot={plot} perPalm={need.litres_per_palm} lang={lang} dict={dict} /> : dict.today.noAmount}
                       </p>
                     </div>
                     <Link href={`/${lang}/plot?code=${plot.code}`} className={buttonClass.small}>

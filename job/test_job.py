@@ -23,8 +23,17 @@ def kinds(alerts):
 
 class WaterNeedTest(unittest.TestCase):
     def test_fao56_litres_per_palm(self):
-        # 4 mm x 0.95 over 64 m2 per palm = 243.2 litres.
-        self.assertAlmostEqual(litres_per_palm_per_day(4.0, plot_area_m2=6400, palm_count=100), 243.2)
+        # 64 m2 per palm, but the crown covers 20 m2: 4 mm x 0.95 x 20 / 0.85 = 89.4 litres.
+        self.assertAlmostEqual(litres_per_palm_per_day(4.0, plot_area_m2=6400, palm_count=100), 89.41, places=2)
+
+    def test_close_palms_share_the_ground(self):
+        # 16 m2 per palm is less than a crown's share: 4 mm x 0.95 x 16 = 60.8 litres.
+        self.assertAlmostEqual(litres_per_palm_per_day(4.0, plot_area_m2=1600, palm_count=100), 60.8)
+
+    def test_uae_measured_range(self):
+        # Measured in the UAE: 60-90 L a day in winter (ET0 about 3.5 mm), up to about 190 in summer (about 9 mm).
+        self.assertTrue(60 <= litres_per_palm_per_day(3.5, plot_area_m2=8100, palm_count=100) <= 90)
+        self.assertTrue(170 <= litres_per_palm_per_day(9.0, plot_area_m2=8100, palm_count=100) <= 210)
 
     def test_zero_palms_is_an_error(self):
         with self.assertRaises(ValueError):
@@ -43,7 +52,7 @@ class WaterNeedTest(unittest.TestCase):
         ]
         rows = water_needs(plot, weather, date(2026, 12, 7))
         self.assertEqual([row["day"] for row in rows], ["2026-12-01", "2026-12-09"])
-        self.assertEqual(rows[1]["litres_per_palm"], 304)
+        self.assertEqual(rows[1]["litres_per_palm"], 112)
         self.assertTrue(rows[1]["is_forecast"])
 
 

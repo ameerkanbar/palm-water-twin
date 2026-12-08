@@ -5,6 +5,7 @@ import type { Dictionary, Locale } from "@/i18n/dictionaries";
 import { fetchOverview } from "@/lib/data";
 import { explain } from "@/lib/errors";
 import { fill, formatDate, formatNumber } from "@/lib/format";
+import { plotLitres } from "../farm/PlotLitres";
 import { Card, Notice, Spinner } from "../ui";
 
 export function OverviewPanel({ lang, dict }: { lang: Locale; dict: Dictionary }) {
@@ -44,7 +45,11 @@ export function OverviewPanel({ lang, dict }: { lang: Locale; dict: Dictionary }
                   <td className="px-2 py-2">{row.palm_count ? formatNumber(row.palm_count, lang) : "—"}</td>
                   <td className="px-2 py-2">{row.irrigation_type ? dict.common.irrigation[row.irrigation_type] : "—"}</td>
                   <td className="px-2 py-2">
-                    {row.today_litres != null ? fill(dict.plot.todayAmount, { litres: formatNumber(row.today_litres, lang) }) : "—"}
+                    {row.today_litres == null
+                      ? "—"
+                      : row.palm_count
+                        ? fill(dict.plot.plotAmount, { litres: formatNumber(plotLitres(row.today_litres, row.palm_count), lang) })
+                        : fill(dict.plot.todayAmount, { litres: formatNumber(row.today_litres, lang) })}
                   </td>
                   <td className="px-2 py-2">{row.last_done ? formatDate(row.last_done, lang) : "—"}</td>
                   <td className={`px-2 py-2 ${row.new_alerts ? "font-semibold text-amber-700" : ""}`}>{formatNumber(row.new_alerts, lang)}</td>

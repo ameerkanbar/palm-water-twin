@@ -6,6 +6,7 @@ import { explain } from "@/lib/errors";
 import { fill, formatNumber } from "@/lib/format";
 import { Card, Notice, Spinner } from "../ui";
 import { DoneButton } from "./DoneButton";
+import { PlotAmount } from "./PlotLitres";
 import { useFarm } from "./useFarm";
 
 export function TodayView({ lang, dict }: { lang: Locale; dict: Dictionary }) {
@@ -28,7 +29,7 @@ export function TodayView({ lang, dict }: { lang: Locale; dict: Dictionary }) {
                   {fill(dict.map.plot, { number: plot.number })}
                 </Link>
                 <p className="mt-1 text-lg font-semibold text-emerald-900">
-                  {need ? fill(dict.plot.todayAmount, { litres: formatNumber(need.litres_per_palm, lang) }) : dict.today.noAmount}
+                  {need ? <PlotAmount plot={plot} perPalm={need.litres_per_palm} lang={lang} dict={dict} /> : dict.today.noAmount}
                 </p>
                 <p className="text-sm text-stone-600">
                   {plot.irrigation_type ? dict.common.irrigation[plot.irrigation_type] : dict.common.notSet}
