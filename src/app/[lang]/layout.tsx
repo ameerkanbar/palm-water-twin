@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import { Geist, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { AuthProvider } from "@/components/auth/AuthProvider";
+import { getDictionary, hasLocale, isRtl, locales } from "@/i18n/dictionaries";
+import "../globals.css";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const plexArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-plex-arabic",
+  subsets: ["arabic"],
+  weight: ["400", "500", "600"],
+});
+
+export function generateStaticParams() {
+  return locales.map((lang) => ({ lang }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = getDictionary(hasLocale(lang) ? lang : "en");
+  return { title: dict.meta.title, description: dict.meta.description };
+}
+
+export default async function RootLayout({
+  children,
+  params,
+}: LayoutProps<"/[lang]">) {
+  const { lang } = await params;
+  const locale = hasLocale(lang) ? lang : "en";
+
+  return (
+    <html
+      lang={locale}
+      dir={isRtl(locale) ? "rtl" : "ltr"}
+      className={`${geistSans.variable} ${plexArabic.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-full flex-col">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,115 @@
+# Palm Water Twin
+
+Satellite-guided watering schedules for date farms in the Liwa oasis, Al Dhafra, UAE.
+
+**Tatweer Hackathon 2026 · Track 1: Environment · Team Return zero**
+
+## The problem
+
+Many Liwa date farms water by habit, not by need.
+
+- Environment Agency – Abu Dhabi research found farmers giving palms more than twice the water they need ([The National, 2014](https://thenationalnews.com/uae/environment/two-and-a-half-times-more-water-used-to-irrigate-palm-trees-than-needed-1.468588)).
+- Groundwater has dropped more than 15 metres in some areas of the emirate ([EAD at FAO GSOWA23](https://fao.org/fileadmin/user_upload/GSP/GSOWA23/GSOWA23_Presentations/DAY_2/Theme2-03-_Bayan_Athamneh-GSOWA23-_Abu_Dhabi_s_Integrated_Approach.pdf)).
+- About 60% of Al Dhafra's surface soil samples show very high salinity ([FAO and EAD](https://www.fao.org/fileadmin/user_upload/GSP/INSAS/1st_meeting/insas_United_Arab_Emirates-_updated_version.pdf)).
+
+## What we are building
+
+The zone is split into numbered plots on a satellite map. Anyone can browse it. A plot owner logs in, taps their plot and sends their name, the plot number in the registry and an ownership document. The plot turns **yellow** while the team checks the request, then **grey** once it is confirmed, and it joins the owner's account. From then on the owner and their workers get a daily amount of water per palm from the weather, satellite readings of the plot, alerts, and a Done button. Nothing has to be installed on the farm.
+
+| Part | Status |
+| --- | --- |
+| Zone map with numbered plots (white available, yellow under review, grey taken) | Works |
+| Log in and create an account (email and password) | Works |
+| Plot request: name, registry number and ownership document in a private store | Works |
+| One sign-in page for everyone; the role decides where it opens (control panel at `/dashboard` for the team) | Works |
+| Map layers: a close-up image where single palms show, Sentinel-2 2025, and the newest Sentinel-2 greenness or moisture | Works |
+| Count the palms on any plot or green area, from the close-up image, in the browser | Works; the close-up's licence is to be confirmed before release |
+| Farms seen from space: every green area in Al Dhafra's farming belt with its size, greenness and moisture (`npm run farms`) | Works; touching farms join into one area |
+| Admins: check requests and open documents, confirm or turn down with a reason | Works |
+| Super admins: everything above, plus revoking, all plots with their owners, drawing and numbering plots, new zones, the team and the daily job | Works |
+| My plots, plot details, Today with the Done button, alerts, workers, water saved | Works |
+| Daily job: weather (ET0), Sentinel-2 readings, litres per palm per day, alerts | Works, with first alert rules to tune on the pilot farm |
+| Sending the weekly plan | A ready WhatsApp message from the plot page |
+
+## How it works
+
+- **App** (`src/`): Next.js 16, English at `/en` and Arabic at `/ar`. MapLibre GL draws the plots over Sentinel-2 imagery; Terra Draw draws new plots in the control panel. Data is read with SWR.
+- **Database** (`supabase/migrations/`): Supabase Postgres with PostGIS. Every table has Row Level Security:
+  - visitors see plot shapes, numbers and colours, never who owns a plot;
+  - owners see only their own requests, plots and water data;
+  - admins (`team_members` role `admin`) see every request with its document and decide it, nothing else;
+  - super admins (role `super_admin`) can do everything, including managing the team;
+  - the daily job logs in as its own account (role `job`) and can only write water data.
+- **Actions that change a request** (confirm, turn down, withdraw, revoke) and the plot tools are database functions that check who is calling. Helper functions live in a `private` schema that the API does not expose.
+- **Documents**: the private `ownership-documents` bucket, one folder per account, PDF or photo up to 10 MB. The team opens them with links that expire after two minutes.
+- **Daily job** (`job/`): Python, standard library only, run every morning at 07:00 UAE time by GitHub Actions (`.github/workflows/daily-job.yml`).
+- **Water need**: ET0 from Open-Meteo times the date palm crop coefficient (Kc = 0.95, [FAO-56 Table 12](https://www.fao.org/4/x0490e/x0490e0b.htm)), times the plot's area per palm.
+- **Close-up and palm counting** (`src/lib/palmCount.ts`, `src/lib/closeupCount.ts`): the close-up background is Esri World Imagery (0.3 to 0.5 m, often a few years old). "Count the palms" reads it at map zoom 18 (about 0.55 m a pixel) in the browser, scores each pixel for darkness plus excess green, smooths it and keeps one peak per crown inside the plot outline. On a walled Liwa farm it found 354 palms where a check by eye found one mark on each crown. Nothing from the close-up is stored.
+- **Farms seen from space** (`scripts/farms-from-space.mjs`): from the newest clear Sentinel-2 image of the last 20 days at each spot, every patch with NDVI of 0.2 or more and at least 1 ha in the inland belt from Ghayathi to Liwa is outlined, measured and ranked by moisture against the others. The result is a static file, `public/data/al-dhafra-farms.json`. Pixels are 17.6 m, so farms that touch join into one area.
+- **Live layers** (`src/lib/sentinel.ts`): greenness and moisture tiles of the same kind of mosaic, drawn by Planetary Computer for whatever part of Al Dhafra is in view.
+- **Satellite indices**: Sentinel-2 L2A from Microsoft Planetary Computer. NDVI (B08, B04) for greenness, NDMI (B8A, B11) for moisture, MNDWI (B03, B11) for standing water. The reflectance offset of processing baseline 04.00 and later is removed first.
+- **Clouds and odd images**: the same request measures how much of the plot the scene classification layer (SCL) marks as cloud or cloud shadow. Readings with more than 10% are left out: on 16 Nov 2026 clouds covered 98% of a Liwa test farm and would have raised a false dry-soil alert. One image can also be off with no cloud, so a dry-soil alert needs two images in a row, and a wet-soil jump is measured from the wetter of the two readings before it.
+
+## Roles and the control panel
+
+Everyone signs in on the same page (`/en/login`, `/ar/login`), and the account's role decides where it opens: admins and super admins land in the control panel (`/en/dashboard`, `/ar/dashboard`), everyone else on their plots. Only admins and super admins see the control panel in the menu. The roles are checked in the database, not only in the screens:
+
+| Role | Sees and does |
+| --- | --- |
+| User (no team role) | Their own plots, requests, alerts and watering log. If they open the control panel's address, it tells them it is for the team only. |
+| Admin | Plot requests with their documents: confirm, or turn down with a reason. Nothing else. |
+| Super admin | Everything: requests and revoking, all plots with owners and water data, drawing, numbering and removing plots, new zones, the team (add, change role, remove) and the daily job. There is always at least one super admin. |
+
+A new team member first creates an account on the website; a super admin then adds their email in **Team**.
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env.local   # then fill in the Supabase URL and publishable key
+npm run dev
+```
+
+Open http://localhost:3000/en (or `/ar`).
+
+Run the daily job's demo on two sample plots, and its tests:
+
+```bash
+python3 job/run_daily.py --demo
+python3 -m unittest discover -s job
+```
+
+Outline the farms of Al Dhafra again from the newest images (about 10 minutes, 3,700 tile requests), and run the palm-counting and outline tests:
+
+```bash
+npm run farms
+npm run test:sat
+```
+
+## Connect Supabase
+
+1. Create a Supabase project.
+2. Run the files in `supabase/migrations/` in order (SQL editor or `supabase db push`). `supabase/seed.sql` adds a sample zone of 24 plots for trying the app; they are not real farm boundaries.
+3. In **Authentication → Sign In / Providers → Email**, keep sign-ups on. Either turn off **Confirm email**, or set up custom SMTP so confirmation emails reach every owner (the built-in email service only sends to the project's team).
+4. Make the first super admin: after they create an account, insert their user id into `team_members` with the role `super_admin`. They add everyone else from the control panel.
+5. Create the daily job's account the same way, with the role `job`.
+6. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `JOB_EMAIL` and `JOB_PASSWORD`.
+
+Never commit a real password or secret key: the repository is public.
+
+## Deploy
+
+Import the repository into Vercel, add the `NEXT_PUBLIC_*` variables from `.env.example`, and deploy. `npm run build` copies MapLibre's worker file into `public/` first.
+
+## Data and credits
+
+- Map imagery: [Sentinel-2 cloudless 2025](https://s2maps.eu) by EOX IT Services GmbH, CC BY-NC-SA 4.0 (contains modified Copernicus Sentinel data 2025).
+- Close-up imagery: [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) (Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community), shown with attribution and never stored. Its terms for apps outside ArcGIS are still to be confirmed; set the `NEXT_PUBLIC_CLOSEUP_*` variables to use another source.
+- Farm outlines and live layers: contain modified Copernicus Sentinel data 2026, through Microsoft Planetary Computer.
+- Satellite indices: Copernicus Sentinel-2 L2A, through Microsoft Planetary Computer.
+- Weather and ET0: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
+- Crop coefficient: FAO Irrigation and Drainage Paper 56.
+
+## Licence
+
+MIT. See `LICENSE`.

@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf7f0;
+  --foreground: #1c1917;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), var(--font-plex-arabic), ui-sans-serif,
+    system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-plex-arabic), var(--font-geist-sans), ui-sans-serif,
+    system-ui, sans-serif;
+}
+
+/* Plot numbers on the maps. Clicks pass through to the plot underneath. */
+.plot-number {
+  pointer-events: none;
+  font: 700 13px/1 var(--font-geist-sans), ui-sans-serif, sans-serif;
+  color: #fff;
+  text-shadow: 0 0 3px #1c1917, 0 0 2px #1c1917, 0 0 1px #1c1917;
+}

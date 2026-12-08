@@ -1,0 +1,28 @@
+name: Daily satellite and weather job
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # 07:00 UAE time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run the daily job
+        env:
+          # The job logs in as its own account (team role 'job'), so Row
+          # Level Security limits it to writing water data.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          JOB_EMAIL: ${{ secrets.JOB_EMAIL }}
+          JOB_PASSWORD: ${{ secrets.JOB_PASSWORD }}
+        run: python job/run_daily.py
