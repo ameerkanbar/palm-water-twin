@@ -29,6 +29,9 @@ export type LandRequest = {
   plot_code: string | null;
   /** The zone of the nearest plot, where the land most likely belongs. */
   nearest_zone_id: string | null;
+  /** What the owner drew, when the team has corrected the outline since. */
+  drawn_geojson: Polygon | null;
+  edited_at: string | null;
 };
 
 export type Zone = {

@@ -25,7 +25,7 @@ The zone is split into numbered plots on a satellite map. Anyone can browse it. 
 | Map layers: a close-up image where single palms show, Sentinel-2 2025, and the newest Sentinel-2 greenness or moisture | Works |
 | Count the palms on any plot or green area, from the close-up image, in the browser | Works; the close-up's licence is to be confirmed before release |
 | Farms seen from space: every green area in Al Dhafra's farming belt with its size, greenness and moisture (`npm run farms`) | A data file only; the zone map shows just the zone's own plots |
-| Land requests: an owner whose land is not on the map draws it and sends their documents; a super admin adds it to a zone as their plot, or turns it down with a reason | Works |
+| Land requests: an owner whose land is not on the map draws it and sends their documents; a super admin corrects the outline (moving corners on the map, or typing the exact corners from the site plan in UTM or degrees), then adds it to a zone as their plot, or turns it down with a reason | Works |
 | Admins: check requests and open documents, confirm or turn down with a reason | Works |
 | Super admins: everything above, plus revoking, all plots with their owners, drawing and numbering plots, new zones, the team and the daily job | Works |
 | My plots, plot details, Today with the Done button, alerts, workers, water saved | Works |

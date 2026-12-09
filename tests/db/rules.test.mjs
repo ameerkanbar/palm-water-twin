@@ -291,11 +291,23 @@ await ok("owner reads the reason", A, "select decision_reason from public.land_r
   (r) => r[0].decision_reason === "Outline is off");
 const land2 = (await ok("owner sends it again", A, submitLand, [land, `${A}/land-1.pdf`]))[0].id;
 await fails("approving needs a zone", T, "select public.decide_land_request($1, true)", [land2], /Choose the zone/);
+const editShape = "select round(area_m2)::int as area from public.update_land_request_shape($1, $2) u join public.land_request_list l on l.id = u.id";
+await fails("owner cannot change the outline", A, "select public.update_land_request_shape($1, $2)", [land2, square(53.7600, 23.1500, 53.7605, 23.1510)], /Only a super admin/);
+await fails("admin cannot change the outline", R, "select public.update_land_request_shape($1, $2)", [land2, square(53.7600, 23.1500, 53.7605, 23.1510)], /Only a super admin/);
+await fails("a corrected outline cannot cover a plot", T, "select public.update_land_request_shape($1, $2)", [land2, square(53.7131, 23.1691, 53.7140, 23.1699)], /overlaps a plot/);
+await fails("a corrected outline must be a real shape", T, "select public.update_land_request_shape($1, $2)", [land2, square(53.7600, 23.1500, 53.76001, 23.15001)], /smaller than/);
+await ok("super admin corrects the outline", T, "select public.update_land_request_shape($1, $2)", [land2, square(53.7600, 23.1500, 53.7605, 23.1510)]);
+await ok("the list shows the corrected size and keeps the owner's drawing", T,
+  "select area_m2, drawn_geojson, edited_at from public.land_request_list where id = $1", [land2],
+  (r) => r[0].area_m2 > 5500 && r[0].area_m2 < 6200 && r[0].drawn_geojson?.type === "Polygon" && !!r[0].edited_at);
+await ok("a second correction keeps the first drawing", T, "select public.update_land_request_shape($1, $2)", [land2, square(53.7600, 23.1500, 53.7606, 23.1510)]);
+await ok("the owner's drawing is still the first one", T,
+  "select round(extensions.st_area(drawn_shape))::int as a from public.land_requests where id = $1", [land2], (r) => r[0].a > 11000);
 const before = (await q("select max(number)::int as n from public.plots where zone_id = $1", [zone]))[0].n;
 await ok("super admin adds the land to the zone", T, "select status, plot_id from public.decide_land_request($1, true, $2)", [land2, zone],
   (r) => r[0].status === "approved" && !!r[0].plot_id);
-await ok("it is a new numbered plot, taken", "anon", "select number, status from public.plot_map where zone_id = $1 order by number desc limit 1", [zone],
-  (r) => r[0].number === before + 1 && r[0].status === "taken");
+await ok("it is a new numbered plot, taken, with the corrected outline", "anon", "select number, status, area_m2 from public.plot_map where zone_id = $1 order by number desc limit 1", [zone],
+  (r) => r[0].number === before + 1 && r[0].status === "taken" && r[0].area_m2 > 6500 && r[0].area_m2 < 7400);
 await ok("it joins the owner's plots", A, "select pm.code, pm.role from public.my_plots pm join public.land_requests l on l.plot_id = pm.plot_id", [],
   (r) => r.length === 1 && r[0].role === "owner");
 await ok("its confirmed request carries the owner's details", T,
