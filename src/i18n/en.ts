@@ -51,15 +51,36 @@ export const en = {
   home: {
     eyebrow: "Tatweer Hackathon 2026 · Track 1: Environment",
     title: "Palm Water Twin",
-    lead: "Satellite-guided watering schedules for date farms in the Liwa oasis.",
-    body: "Find your plot on the zone map, show it is yours, and get a daily watering amount for your palms from the weather and new satellite images. Nothing has to be installed on the farm.",
+    lead: "The right amount of water for every date farm in the Liwa oasis: from the weather each day and from space every few days.",
+    body: "Find your plot on the map, show it is yours, and see each day how much water the whole plot needs and which part of it needs more or less. Nothing has to be installed on the farm.",
     cta: "Open the zone map",
     myPlotsCta: "Go to my plots",
+    heroAlt: "Date palm groves of the Liwa oasis below the red dunes of the Empty Quarter",
+    photoBy: "Photo: {author} · {licence}",
+    stats: [
+      { value: "100 km", label: "the arc of the Liwa oasis, east to west, with some 50 villages", source: "Wikipedia" },
+      { value: "1/3", label: "of the groundwater the UAE gives its main crops goes to date palms", source: "Al-Muaini et al., ICBA" },
+      { value: "2.5×", label: "the water the palms need: what sap-flow studies found many farms give", source: "The National" },
+      { value: "60–190 L", label: "a mature palm takes up a day: the low end in winter, the high end in summer", source: "Al-Muaini et al., 2019" },
+    ],
+    problemTitle: "Water from deep under the sand",
+    problemBody: [
+      "Liwa's palms drink groundwater, pumped from wells under the dunes. It fills up far more slowly than it is used, and it gets saltier as it drops.",
+      "Most farms water by habit: the same amount every day, all year, on every side of the farm. In winter that is often more than twice what the palms can take up. The extra water is lost to the sand and carries salt to the roots.",
+    ],
+    ideaTitle: "Our idea: water by measurement, not by habit",
+    ideaLead: "Two free sources, read for each plot, and your own numbers. Nothing to install.",
+    idea: [
+      { title: "Open-Meteo: today's weather", body: "Heat, wind, sun and dry air set how much water leaves the land each day (FAO-56). From it comes the amount for the whole plot, today and for the week ahead." },
+      { title: "Sentinel-2: the plot from space", body: "The European satellite photographs every plot every few days. Its moisture reading shows which side of the plot is drier or wetter than the rest." },
+      { title: "Your numbers", body: "You enter how many palms there are and how much the plot gets now. The plan starts from what you already do." },
+      { title: "The plan", body: "For each part of the plot: \"it got 18,000 L, give it 5,100 L\". Orange parts get more, blue parts less, and the total follows the weather." },
+    ],
     stepsTitle: "How it works",
     steps: [
       {
         title: "Find your plot",
-        body: "The zone is split into numbered plots. Anyone can browse the map without an account.",
+        body: "The zone is split into numbered plots that follow the real farm walls. Anyone can browse the map without an account.",
       },
       {
         title: "Show it is yours",
@@ -67,9 +88,27 @@ export const en = {
       },
       {
         title: "Water what the palms need",
-        body: "Once we confirm, the plot turns grey and joins your account, with a daily amount per palm, alerts and a Done button.",
+        body: "Once we confirm, the plot joins your account: the daily amount for the whole plot, the plan for each part, alerts and a Done button for your workers.",
       },
     ],
+    helpTitle: "What it changes",
+    help: [
+      { title: "Groundwater kept", body: "Every litre the palms don't need stays in the ground for the next season and the next generation." },
+      { title: "Healthier palms", body: "Too much water drowns roots and brings salt up; too little stresses the palm before the harvest. The plan aims between the two." },
+      { title: "Less pumping", body: "Less water means fewer hours of pumping, less fuel or electricity and less wear on the pumps." },
+      { title: "One view for the farm", body: "Owner and workers see the same plan, and every Done is logged, so you know the plot was watered as planned." },
+    ],
+    landmarksTitle: "Liwa: the oasis on the edge of the Empty Quarter",
+    landmarksLead: "Liwa is where the ruling families of Abu Dhabi and Dubai come from, and date farming has been its life for centuries.",
+    landmarks: {
+      moreeb: { title: "Moreeb Dune", body: "About 300 m high, 22 km south of Mezairaa: one of the tallest dunes in the world, and home of the Liwa International Festival each winter." },
+      mezairaa: { title: "Mezairaa Fort", body: "Mezairaa is the heart of the oasis, where the road from Abu Dhabi meets the villages that stretch east and west." },
+      dates: { title: "Liwa dates", body: "Every summer the Liwa Date Festival brings the best harvests of the oasis together. Good dates need water at the right time, not more water." },
+      sarab: { title: "Qasr Al Sarab", body: "A desert resort among the dunes south of the oasis, built in the style of an old Arabian fort." },
+      road: { title: "The Empty Quarter", body: "South of Liwa begins the Rub' al Khali, the largest sand desert on Earth. The farms of Liwa are its northern shore." },
+    },
+    ctaTitle: "Start with your own plot",
+    ctaBody: "Find it on the map, send the request, and from the next morning you'll know how much to give it.",
   },
   auth: {
     title: "Log in",
@@ -86,6 +125,12 @@ export const en = {
     newHere: "I am new here",
     checkEmail: "Account created. Open the email we sent to confirm it, then log in.",
     browseWithout: "Back to the map",
+    asideTitle: "Every plot, watered by measurement",
+    asidePoints: [
+      "The amount for the whole plot each day, from Open-Meteo weather",
+      "Which part of the plot is drier or wetter, from Sentinel-2",
+      "A plan for your workers, with a Done button and a log",
+    ],
   },
   map: {
     title: "Zone map",
@@ -213,6 +258,9 @@ export const en = {
     planShareByArea: "Each section's share follows its area (the palms are not counted yet).",
     currentAsk: "How much water does the whole plot get a day now?",
     currentTotal: "Litres a day, whole plot",
+    currentPerPalm: "That is {litres} L per palm a day.",
+    currentTooLow: "That is very little: a mature date palm takes up about 60–90 L a day in winter and up to about 190 L in summer. Check that the number is in litres, for the whole plot and for one day. If you water every few days, divide one watering by the days between.",
+    currentTooHigh: "That is a lot: a mature date palm takes up about 60–90 L a day in winter and up to about 190 L in summer. Check that the number is in litres, for one day and for this plot only.",
     currentReset: "Back to the saved amount",
     currentUnsaved: "Not saved yet: the page already shows this amount.",
     currentInvalid: "Enter the litres for the whole plot and the number of palms (at most 5,000 L a palm).",
@@ -239,7 +287,7 @@ export const en = {
     hidePalms: "Hide the palms",
     notFound: "This plot is not in your account.",
     details: "Plot details",
-    detailsHint: "These numbers set the daily amount per palm.",
+    detailsHint: "These numbers set the daily amount for the whole plot.",
     palmCount: "Number of palms",
     irrigationType: "Irrigation type",
     today: "Today's water",
@@ -412,7 +460,7 @@ export const en = {
   },
   weather: {
     title: "Weather at your plot: Open-Meteo",
-    lead: "How much water the air takes from your land each day (ET0), with the heat and rain. The litres per palm come from it. New data every hour.",
+    lead: "How much water the air takes from your land each day (ET0), with the heat and rain. The amount for your whole plot comes from it. New data every hour.",
     loading: "Reading the weather…",
     failed: "The weather could not be read just now. Try again in a few minutes.",
     et0Today: "ET0 today",
@@ -436,6 +484,11 @@ export const en = {
   footer: {
     team: "Team Return zero",
     imagery: "Map imagery: Sentinel-2 cloudless by EOX",
+    sourcesTitle: "Where the numbers come from",
+    weather: "Weather and water amounts: Open-Meteo",
+    satellite: "Moisture, greenness and the plan by part: Sentinel-2 (ESA Copernicus)",
+    photos: "Photos of Liwa: Wikimedia Commons, credited on each photo",
+    madeFor: "Made for the date farms of the Liwa oasis, Abu Dhabi.",
   },
 };
 
