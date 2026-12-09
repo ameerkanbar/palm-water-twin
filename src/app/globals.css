@@ -42,3 +42,10 @@ html[lang="ar"] body {
     cursor: pointer;
   }
 }
+
+/* Links to a section of the same page (the home page map) glide there, unless motion is turned down. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

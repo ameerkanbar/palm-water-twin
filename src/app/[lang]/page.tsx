@@ -36,12 +36,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <p className="mt-4 max-w-2xl text-lg text-white/90 sm:text-xl">{home.lead}</p>
             <p className="mt-3 max-w-2xl text-white/75">{home.body}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
+              {/* A plain link: the browser scrolls to the map on this same page. */}
+              <a
                 href="#map"
                 className="rounded-lg bg-emerald-800 px-5 py-3 font-medium text-white hover:bg-emerald-900"
               >
                 {home.cta}
-              </Link>
+              </a>
               <SignedIn>
                 <Link href={`/${lang}/my`} className={heroSecondary}>
                   {home.myPlotsCta}
@@ -196,12 +197,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">{home.ctaTitle}</h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/85">{home.ctaBody}</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link
+              {/* A plain link: the browser scrolls to the map on this same page. */}
+              <a
                 href="#map"
                 className="rounded-lg bg-white px-5 py-3 font-medium text-emerald-900 hover:bg-stone-100"
               >
                 {home.cta}
-              </Link>
+              </a>
               <SignedIn>
                 <Link href={`/${lang}/my`} className={heroSecondary}>
                   {home.myPlotsCta}
