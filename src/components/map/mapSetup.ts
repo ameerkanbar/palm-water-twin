@@ -127,6 +127,20 @@ export function centroid(polygon: Polygon): [number, number] {
   return [x / (3 * area), y / (3 * area)];
 }
 
+/** Area of a small outline in square metres, on a flat projection around it (fine for farm-sized land). */
+export function areaM2(polygon: Polygon): number {
+  const ring = polygon.coordinates[0] ?? [];
+  if (ring.length < 4) return 0;
+  const lat0 = (ring.reduce((sum, [, lat]) => sum + lat, 0) / ring.length) * (Math.PI / 180);
+  const x = (lon: number) => lon * 111320 * Math.cos(lat0);
+  const y = (lat: number) => lat * 110540;
+  let twice = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    twice += x(ring[i][0]) * y(ring[i + 1][1]) - x(ring[i + 1][0]) * y(ring[i][1]);
+  }
+  return Math.abs(twice) / 2;
+}
+
 export function boundsOf(polygons: Polygon[]): LngLatBoundsLike | null {
   let west = Infinity;
   let south = Infinity;

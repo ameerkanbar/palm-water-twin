@@ -280,6 +280,16 @@ export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dicti
           <li className="flex items-center gap-2"><Swatch colour={plotColours.taken} />{t.legendTaken}</li>
         </ul>
         {zone?.is_sample && <Notice tone="info">{t.sample}</Notice>}
+        {/* Land that is not drawn yet: the owner draws it and the team adds it. */}
+        <p className="flex flex-wrap items-center gap-x-2 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">
+          {dict.land.mapHint}
+          <Link
+            href={user ? `/${lang}/add-land` : `/${lang}/login?next=${encodeURIComponent(`/${lang}/add-land`)}`}
+            className="font-semibold underline"
+          >
+            {dict.land.mapCta}
+          </Link>
+        </p>
         {loadError && <Notice tone="error">{`${t.loadError} ${explain(loadError, dict)}`}</Notice>}
         {plots.data && plots.data.length === 0 && <Notice tone="info">{t.noPlots}</Notice>}
 

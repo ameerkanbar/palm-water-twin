@@ -263,6 +263,50 @@ await ok("user cannot see other profiles", A, "select id from public.profiles", 
 await ok("user sees own team role only", A, "select * from public.team_members", [], (r) => r.length === 0);
 await ok("super admin sees the team", T, "select * from public.team_members", [], (r) => r.length === 3);
 
+// Land requests: an owner draws land that is not on the map; a super admin adds it as their plot
+const land = square(53.7600, 23.1500, 53.7610, 23.1510);
+const submitLand = "select public.submit_land_request($1, 'Salem Ahmed', 'L-77', $2, 'Next to the Moreeb road') as id";
+await ok("owner uploads a land document", A,
+  "insert into storage.objects (bucket_id, name) values ('ownership-documents', $1) returning name", [`${A}/land-1.pdf`]);
+await fails("land request needs an uploaded document", A, submitLand, [land, `${A}/missing.pdf`], /Upload the ownership document/);
+await fails("land request cannot use someone else's document", A, submitLand, [land, `${B}/deed.pdf`], /Upload the ownership document/);
+await fails("land on top of a plot is refused", A, submitLand, [square(53.7131, 23.1691, 53.7140, 23.1699), `${A}/land-1.pdf`], /overlaps a plot/);
+await fails("visitors cannot send land requests", "anon", submitLand, [land, `${A}/land-1.pdf`], /permission denied/);
+await fails("owners cannot write land requests directly", A,
+  "insert into public.land_requests (shape, full_name, registry_number, document_path) values ('SRID=4326;POLYGON((53.76 23.15,53.761 23.15,53.761 23.151,53.76 23.15))', 'X', '1', 'x/y.pdf')", [], /permission denied/);
+const land1 = (await ok("owner sends a land request", A, submitLand, [land, `${A}/land-1.pdf`]))[0].id;
+await ok("owner sees own land request", A, "select status, area_m2 from public.land_request_list", [],
+  (r) => r.length === 1 && r[0].status === "pending" && r[0].area_m2 > 11000 && r[0].area_m2 < 12500);
+await ok("others cannot see it", B, "select * from public.land_request_list", [], (r) => r.length === 0);
+await ok("admins do not handle land requests", R, "select * from public.land_request_list", [], (r) => r.length === 0);
+await ok("super admin sees it with email, outline and nearest zone", T,
+  "select email, note, geojson, nearest_zone_id from public.land_request_list", [],
+  (r) => r.length === 1 && r[0].email === "a@test.local" && r[0].geojson.type === "Polygon" && r[0].nearest_zone_id === zone);
+await fails("owner cannot decide own land request", A, "select public.decide_land_request($1, true, $2)", [land1, zone], /Only a super admin/);
+await fails("admin cannot decide land requests", R, "select public.decide_land_request($1, true, $2)", [land1, zone], /Only a super admin/);
+await fails("turning land down needs a reason", T, "select public.decide_land_request($1, false)", [land1], /reason/);
+await ok("super admin turns land down with a reason", T,
+  "select status from public.decide_land_request($1, false, null, 'Outline is off')", [land1], (r) => r[0].status === "rejected");
+await ok("owner reads the reason", A, "select decision_reason from public.land_requests where id = $1", [land1],
+  (r) => r[0].decision_reason === "Outline is off");
+const land2 = (await ok("owner sends it again", A, submitLand, [land, `${A}/land-1.pdf`]))[0].id;
+await fails("approving needs a zone", T, "select public.decide_land_request($1, true)", [land2], /Choose the zone/);
+const before = (await q("select max(number)::int as n from public.plots where zone_id = $1", [zone]))[0].n;
+await ok("super admin adds the land to the zone", T, "select status, plot_id from public.decide_land_request($1, true, $2)", [land2, zone],
+  (r) => r[0].status === "approved" && !!r[0].plot_id);
+await ok("it is a new numbered plot, taken", "anon", "select number, status from public.plot_map where zone_id = $1 order by number desc limit 1", [zone],
+  (r) => r[0].number === before + 1 && r[0].status === "taken");
+await ok("it joins the owner's plots", A, "select pm.code, pm.role from public.my_plots pm join public.land_requests l on l.plot_id = pm.plot_id", [],
+  (r) => r.length === 1 && r[0].role === "owner");
+await ok("its confirmed request carries the owner's details", T,
+  "select r.status, r.registry_number from public.plot_requests r join public.land_requests l on l.plot_id = r.plot_id where l.id = $1", [land2],
+  (r) => r[0].status === "approved" && r[0].registry_number === "L-77");
+await fails("land already on the map cannot be sent again", A, submitLand, [land, `${A}/land-1.pdf`], /overlaps a plot/);
+const land3 = (await ok("owner sends other land", A, submitLand, [square(53.7700, 23.1500, 53.7710, 23.1510), `${A}/land-1.pdf`]))[0].id;
+await fails("others cannot withdraw it", B, "select public.withdraw_land_request($1)", [land3], /No waiting/);
+await ok("owner withdraws it", A, "select public.withdraw_land_request($1)", [land3]);
+await fails("a withdrawn request cannot be decided", T, "select public.decide_land_request($1, true, $2)", [land3, zone], /no longer waiting/);
+
 // Helpers are not part of the API
 await fails("helpers cannot be called by visitors", "anon", "select private.is_team_member()", [], /permission denied/);
 await fails("trigger helpers cannot be called by users", A, "select private.plot_overlaps($1, null)", [zone], /permission denied/);

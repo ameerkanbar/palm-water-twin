@@ -9,6 +9,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { Notice, Spinner } from "../ui";
 import { HomePanel } from "./HomePanel";
 import { JobPanel } from "./JobPanel";
+import { LandRequestsPanel } from "./LandRequestsPanel";
 import { OverviewPanel } from "./OverviewPanel";
 import { RequestsPanel } from "./RequestsPanel";
 import { currentTab, tabsFor } from "./tabs";
@@ -51,6 +52,7 @@ export function Dashboard({ lang, dict }: { lang: Locale; dict: Dictionary }) {
       </header>
       {tab === "home" && <HomePanel lang={lang} dict={dict} />}
       {tab === "requests" && <RequestsPanel lang={lang} dict={dict} canRevoke={isSuperAdmin} />}
+      {tab === "land" && <LandRequestsPanel lang={lang} dict={dict} />}
       {tab === "overview" && <OverviewPanel lang={lang} dict={dict} />}
       {tab === "plots" && <ZonePanel lang={lang} dict={dict} />}
       {tab === "team" && <TeamPanel dict={dict} />}

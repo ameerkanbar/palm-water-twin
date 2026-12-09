@@ -28,16 +28,19 @@ export type PlotsEditorProps = {
   onSelect: (id: string | null) => void;
   /** Save a finished outline; resolves when the plot list is fresh again. */
   onDrawn: (shape: Polygon) => Promise<void>;
+  /** Land drawn but not yet a plot, shown in blue and brought into view. */
+  draft?: Polygon | null;
   label: string;
   lang: Locale;
   layers: Dictionary["layers"];
 };
 
-export default function PlotsEditor({ plots, drawing, selectedId, onSelect, onDrawn, label, lang, layers }: PlotsEditorProps) {
+export default function PlotsEditor({ plots, drawing, selectedId, onSelect, onDrawn, draft = null, label, lang, layers }: PlotsEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const drawRef = useRef<TerraDraw | null>(null);
   const drawingRef = useRef(drawing);
+  const draftRef = useRef(draft);
   const callbacks = useRef({ onSelect, onDrawn });
   const fittedRef = useRef(false);
   // Counts map loads. A page kept in the background keeps its state while
@@ -54,7 +57,8 @@ export default function PlotsEditor({ plots, drawing, selectedId, onSelect, onDr
   useEffect(() => {
     callbacks.current = { onSelect, onDrawn };
     drawingRef.current = drawing;
-  }, [onSelect, onDrawn, drawing]);
+    draftRef.current = draft;
+  }, [onSelect, onDrawn, drawing, draft]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -65,6 +69,9 @@ export default function PlotsEditor({ plots, drawing, selectedId, onSelect, onDr
     map.once("load", () => {
       map.addSource("plots", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       addPlotLayers(map, "plots");
+      map.addSource("draft", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({ id: "draft-fill", type: "fill", source: "draft", paint: { "fill-color": "#38bdf8", "fill-opacity": 0.35 } });
+      map.addLayer({ id: "draft-line", type: "line", source: "draft", paint: { "line-color": "#0284c7", "line-width": 2.5 } });
       map.on("click", (event) => {
         if (drawingRef.current) return;
         const hit = map.queryRenderedFeatures(event.point, { layers: ["plots-fill"] })[0];
@@ -111,13 +118,26 @@ export default function PlotsEditor({ plots, drawing, selectedId, onSelect, onDr
     const map = mapRef.current;
     if (!map || !loads || !map.getSource("plots")) return;
     (map.getSource("plots") as GeoJSONSource).setData(plotFeatures(plots, new Set()));
-    if (!fittedRef.current && plots.length) {
+    if (!fittedRef.current && plots.length && !draftRef.current) {
       const bounds = boundsOf(plots.map((plot) => plot.geojson));
       if (bounds) map.fitBounds(bounds, { padding: 40, duration: 0, maxZoom: 16 });
       fittedRef.current = true;
     }
     return numberMarkers(map, plots);
   }, [plots, loads]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loads || !map.getSource("draft")) return;
+    (map.getSource("draft") as GeoJSONSource).setData(
+      draft ? { type: "Feature", properties: {}, geometry: draft } : { type: "FeatureCollection", features: [] },
+    );
+    const bounds = draft ? boundsOf([draft]) : null;
+    if (bounds) {
+      map.fitBounds(bounds, { padding: 80, maxZoom: 17, duration: 0 });
+      fittedRef.current = true;
+    }
+  }, [draft, loads]);
 
   useEffect(() => {
     if (!loads || !mapRef.current?.getSource("plots")) return;

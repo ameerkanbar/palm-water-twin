@@ -8,6 +8,29 @@ export type MemberRole = "owner" | "worker";
 
 export type Polygon = { type: "Polygon"; coordinates: number[][][] };
 
+export type LandStatus = "pending" | "approved" | "rejected" | "withdrawn";
+
+/** Land an owner drew because it was not on the map yet (the land_request_list view). */
+export type LandRequest = {
+  id: string;
+  user_id: string;
+  email: string | null;
+  full_name: string;
+  registry_number: string;
+  note: string | null;
+  document_path: string;
+  status: LandStatus;
+  decision_reason: string | null;
+  created_at: string;
+  decided_at: string | null;
+  geojson: Polygon;
+  area_m2: number;
+  plot_id: string | null;
+  plot_code: string | null;
+  /** The zone of the nearest plot, where the land most likely belongs. */
+  nearest_zone_id: string | null;
+};
+
 export type Zone = {
   id: string;
   code: string;

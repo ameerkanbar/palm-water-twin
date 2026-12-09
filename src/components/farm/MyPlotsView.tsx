@@ -82,9 +82,14 @@ export function MyPlotsView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
         {plotList.length === 0 ? (
           <div className="space-y-3">
             <p className="text-stone-600">{t.noPlots}</p>
-            <Link href={`/${lang}/map`} className={buttonClass.secondary}>
-              {dict.home.cta}
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/${lang}/map`} className={buttonClass.secondary}>
+                {dict.home.cta}
+              </Link>
+              <Link href={`/${lang}/add-land`} className={buttonClass.secondary}>
+                {dict.dashboard.addLand}
+              </Link>
+            </div>
           </div>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">

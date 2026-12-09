@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import useSWR from "swr";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
-import { fetchOverview, fetchRequests, fetchTeam } from "@/lib/data";
+import { fetchLandRequests, fetchOverview, fetchRequests, fetchTeam } from "@/lib/data";
 import { formatNumber } from "@/lib/format";
 import { useAuth } from "../auth/AuthProvider";
 import { PalmIcon } from "../PalmIcon";
@@ -28,7 +28,7 @@ export function DashboardShell({ lang, dict, children }: { lang: Locale; dict: D
   );
 }
 
-type FarmPage = "my" | "today" | "alerts" | "map";
+type FarmPage = "my" | "today" | "alerts" | "map" | "addLand";
 
 const ICONS: Record<Tab | FarmPage | "site", ReactNode> = {
   my: <path d="M12 21V11M12 11c-2-3-5-4-8-3 1 3 4 4 8 3zM12 11c2-3 5-4 8-3-1 3-4 4-8 3zM12 8c0-3 1-5 3-6M12 8c0-3-1-5-3-6" />,
@@ -36,6 +36,8 @@ const ICONS: Record<Tab | FarmPage | "site", ReactNode> = {
   alerts: <path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4" />,
   home: <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" />,
   requests: <path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01" />,
+  land: <path d="M4 7l5-3 6 3 5-3v13l-5 3-6-3-5 3zM12 10v6M9 13h6" />,
+  addLand: <path d="M4 20V8l8-4 8 4v12zM12 10v6M9 13h6" />,
   overview: <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15" />,
   plots: <path d="M4 4h16v16H4zM4 12h16M12 4v16" />,
   team: <path d="M3 20a6 6 0 0112 0M9 11a4 4 0 100-8 4 4 0 000 8zM17 11a3 3 0 100-6M21 20a5 5 0 00-4-4.9" />,
@@ -66,8 +68,10 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
   const pending = useSWR(canReview ? ["requests", true] : null, ([, onlyPending]) => fetchRequests(onlyPending));
   const overview = useSWR(isSuperAdmin ? "overview" : null, fetchOverview);
   const team = useSWR(isSuperAdmin ? "team" : null, fetchTeam);
+  const land = useSWR(isSuperAdmin ? ["land-requests", true] : null, ([, onlyPending]) => fetchLandRequests(onlyPending));
   const counts: Partial<Record<Tab, number | undefined>> = {
     requests: pending.data?.length,
+    land: land.data?.length,
     overview: overview.data?.length,
     team: team.data?.length,
   };
@@ -79,6 +83,7 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
         { page: "today", href: `/${lang}/today`, label: dict.nav.today, active: pathname.endsWith("/today") },
         { page: "alerts", href: `/${lang}/alerts`, label: dict.nav.alerts, active: pathname.endsWith("/alerts") },
         { page: "map", href: `/${lang}/map`, label: t.pickPlot, active: pathname.endsWith("/map") },
+        { page: "addLand", href: `/${lang}/add-land`, label: t.addLand, active: pathname.endsWith("/add-land") },
       ]
     : [];
 

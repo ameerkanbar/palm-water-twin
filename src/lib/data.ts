@@ -1,7 +1,7 @@
 // Every read the app makes, in one place. Row Level Security decides what
 // each person gets back; these functions only shape the queries.
 import { supabase } from "./supabase";
-import type { Alert, MapPlot, MyPlot, OverviewRow, Person, PlotRequest, Reading, TeamMember, WaterLog, WaterNeed, Zone } from "./types";
+import type { Alert, LandRequest, MapPlot, MyPlot, OverviewRow, Person, PlotRequest, Reading, TeamMember, WaterLog, WaterNeed, Zone } from "./types";
 
 function client() {
   if (!supabase) throw new Error("Supabase is not configured");
@@ -29,6 +29,18 @@ export const fetchRequests = (onlyPending: boolean) => {
   let query = client().from("request_list").select("*").order("created_at", { ascending: !onlyPending });
   if (onlyPending) query = query.eq("status", "pending");
   return rows<PlotRequest[]>(query.limit(200));
+};
+
+/** Every plot of every zone, for drawing land next to the plots already there. */
+export const fetchAllPlots = () => rows<MapPlot[]>(client().from("plot_map").select("*").order("zone_id").order("number"));
+
+export const fetchMyLandRequests = (userId: string) =>
+  rows<LandRequest[]>(client().from("land_request_list").select("*").eq("user_id", userId).order("created_at", { ascending: false }));
+
+export const fetchLandRequests = (onlyPending: boolean) => {
+  let query = client().from("land_request_list").select("*").order("created_at", { ascending: !onlyPending });
+  if (onlyPending) query = query.eq("status", "pending");
+  return rows<LandRequest[]>(query.limit(200));
 };
 
 export const fetchWaterNeeds = (plotIds: string[], from: string, to: string) =>
