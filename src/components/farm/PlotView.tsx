@@ -147,7 +147,7 @@ function OwnLand({ plot, litres, palms, nowTotal, draft, onDraft, lang, dict, on
       <section className="space-y-3 rounded-lg bg-stone-50 p-3" aria-live="polite">
         <h3 className="font-semibold text-stone-900">{p.planTitle}</h3>
         <PlanSummary nowTotal={nowTotal} needTotal={needTotal} litres={litres} palms={palmsKnown} lang={lang} dict={dict} />
-        <CurrentWater plot={plot} counted={counted?.length ?? null} draft={draft} onDraft={onDraft} dict={dict} onSaved={onSaved} />
+        <CurrentWater plot={plot} counted={counted?.length ?? null} draft={draft} onDraft={onDraft} lang={lang} dict={dict} onSaved={onSaved} />
         {plan.isLoading && <p className="text-sm text-stone-600">{p.planLoading}</p>}
         {plan.error && <Notice tone="warning">{plan.error instanceof PlanError && plan.error.reason === "cloudy" ? p.planCloudy : p.planError}</Notice>}
         {plan.data && amounts && (
@@ -448,7 +448,7 @@ function PlanSummary({ nowTotal, needTotal, litres, palms, lang, dict }: { nowTo
  * page follows the typing at once; Save keeps it (stored per palm, as the rest
  * of the app reads it).
  */
-function CurrentWater({ plot, counted, draft, onDraft, dict, onSaved }: { plot: MyPlot; counted: number | null; draft: Draft | null; onDraft: (draft: Draft | null) => void; dict: Dictionary; onSaved: () => Promise<void> }) {
+function CurrentWater({ plot, counted, draft, onDraft, lang, dict, onSaved }: { plot: MyPlot; counted: number | null; draft: Draft | null; onDraft: (draft: Draft | null) => void; lang: Locale; dict: Dictionary; onSaved: () => Promise<void> }) {
   const p = dict.plot;
   const canEdit = plot.role === "owner";
   const savedNow = plot.current_litres_per_palm_day != null && plot.palm_count ? plot.current_litres_per_palm_day * plot.palm_count : null;
@@ -456,6 +456,10 @@ function CurrentWater({ plot, counted, draft, onDraft, dict, onSaved }: { plot: 
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
   if (!canEdit && savedNow == null) return null;
+  // The same amount per palm, to catch a slip: a mature palm takes up about 60-190 L a day in the UAE.
+  const typed = readDraft(shown);
+  const perPalm = typed.total != null && typed.palms ? typed.total / typed.palms : null;
+  const odd = perPalm == null ? null : perPalm < 30 ? "low" : perPalm > 600 ? "high" : null;
 
   const change = (field: keyof Draft, value: string) => {
     onDraft({ ...shown, [field]: value });
@@ -501,6 +505,10 @@ function CurrentWater({ plot, counted, draft, onDraft, dict, onSaved }: { plot: 
           <input type="number" min={1} max={100000} inputMode="numeric" required value={shown.palms} onChange={(e) => change("palms", e.target.value)} className={inputClass} />
         </label>
       </fieldset>
+      {perPalm != null && (
+        <p className="text-sm text-stone-600">{fill(p.currentPerPalm, { litres: formatNumber(Math.round(perPalm * 10) / 10, lang, perPalm < 10 ? 1 : 0) })}</p>
+      )}
+      {odd && <Notice tone="warning">{odd === "low" ? p.currentTooLow : p.currentTooHigh}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       {canEdit && (
         <div className="flex flex-wrap items-center gap-3">
