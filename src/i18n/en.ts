@@ -125,6 +125,14 @@ export const en = {
     newHere: "I am new here",
     checkEmail: "Account created. Open the email we sent to confirm it, then log in.",
     browseWithout: "Back to the map",
+    demoTitle: "Try the system with a ready account",
+    demoLead: "One tap signs you in. Use them to see what each kind of account can do.",
+    demo: {
+      superAdmin: { label: "Super admin", hint: "Everything: requests, team and settings" },
+      admin: { label: "Admin", hint: "Reviews plot requests" },
+      user: { label: "Farm owner", hint: "A normal account with its own plots" },
+    },
+    demoSigningIn: "Signing in…",
     asideTitle: "Every plot, watered by measurement",
     asidePoints: [
       "The amount for the whole plot each day, from Open-Meteo weather",
