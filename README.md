@@ -24,7 +24,7 @@ The zone is split into numbered plots on a satellite map. Anyone can browse it. 
 | One sign-in page for everyone; the role decides where it opens (control panel at `/dashboard` for the team) | Works |
 | Map layers: a close-up image where single palms show, Sentinel-2 2025, and the newest Sentinel-2 greenness or moisture | Works |
 | Count the palms on any plot or green area, from the close-up image, in the browser | Works; the close-up's licence is to be confirmed before release |
-| Farms seen from space: every green area in Al Dhafra's farming belt with its size, greenness and moisture (`npm run farms`) | Works; touching farms join into one area |
+| Farms seen from space: every green area in Al Dhafra's farming belt with its size, greenness and moisture (`npm run farms`) | A data file only; the zone map shows just the zone's own plots |
 | Admins: check requests and open documents, confirm or turn down with a reason | Works |
 | Super admins: everything above, plus revoking, all plots with their owners, drawing and numbering plots, new zones, the team and the daily job | Works |
 | My plots, plot details, Today with the Done button, alerts, workers, water saved | Works |
@@ -89,7 +89,7 @@ npm run test:sat
 ## Connect Supabase
 
 1. Create a Supabase project.
-2. Run the files in `supabase/migrations/` in order (SQL editor or `supabase db push`). `supabase/seed.sql` adds a sample zone of 24 plots for trying the app; they are not real farm boundaries.
+2. Run the files in `supabase/migrations/` in order (SQL editor or `supabase db push`). Then run `supabase/zones/liwa-farms.sql`, the zone of 26 Liwa plots; the team adds more plots in the control panel.
 3. In **Authentication → Sign In / Providers → Email**, keep sign-ups on. Either turn off **Confirm email**, or set up custom SMTP so confirmation emails reach every owner (the built-in email service only sends to the project's team).
 4. Make the first super admin: after they create an account, insert their user id into `team_members` with the role `super_admin`. They add everyone else from the control panel.
 5. Create the daily job's account the same way, with the role `job`.

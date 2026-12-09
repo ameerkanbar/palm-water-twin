@@ -1,13 +1,12 @@
 -- Liwa farms: one plot for each walled farm block north of Liwa, traced
 -- along the walls and windbreaks on the close-up image (Esri World Imagery,
--- zoom 17, about 1.1 m a pixel). Unlike the sample grid in seed.sql, each
--- plot follows one real block, so two blocks of one farm can belong to two
--- owners. The walls are traced by eye: check them on the farm visit and
+-- zoom 17, about 1.1 m a pixel). Each plot follows one real block, so two
+-- blocks of one farm can belong to two owners. The walls are traced by eye: check them on the farm visit and
 -- correct a plot in the control panel if a wall is off.
 --
 -- Run it once in the Supabase SQL editor. It only fills an empty zone, so
--- running it again changes nothing. This zone is not a sample, so the map
--- opens on it instead of the sample grid. Numbers follow renumber_zone():
+-- running it again changes nothing. New plots are drawn in the control
+-- panel. Numbers follow renumber_zone():
 -- north to south in 0.0004 degree bands, then west to east.
 
 insert into public.zones (code, name_en, name_ar, is_sample)

@@ -9,8 +9,7 @@ import type { Dictionary, Locale } from "@/i18n/dictionaries";
 import { countPalms, CountError } from "@/lib/closeupCount";
 import { fetchMyPlots, fetchMyRequests, fetchZonePlots, fetchZones } from "@/lib/data";
 import { explain } from "@/lib/errors";
-import { fetchRegionFarms, moistureColours, moistureOf, type RegionFarms } from "@/lib/farms";
-import { fill, formatDate, formatNumber, hectares } from "@/lib/format";
+import { fill, formatNumber, hectares } from "@/lib/format";
 import { latestMosaic, overlayTiles, type Overlay } from "@/lib/sentinel";
 import { supabase } from "@/lib/supabase";
 import type { Polygon } from "@/lib/types";
@@ -18,7 +17,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { RequestDialog } from "../request/RequestDialog";
 import { buttonClass, inputClass, Notice, plotColours, StatusPill, Swatch } from "../ui";
 import { LayerControl, type OverlayStatus } from "./LayerControl";
-import { AL_DHAFRA_BOUNDS, boundsOf, type Background } from "./mapSetup";
+import { boundsOf, type Background } from "./mapSetup";
 import type { MapFocus } from "./ZoneMap";
 
 const ZoneMap = dynamic(() => import("./ZoneMap"), {
@@ -104,7 +103,6 @@ export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dicti
   const plots = useSWR(zone ? ["plots", zone.id] : null, ([, id]) => fetchZonePlots(id));
   const mine = useSWR(user ? ["my-plots", user.id] : null, fetchMyPlots);
   const requests = useSWR(user ? ["my-requests", user.id] : null, ([, id]) => fetchMyRequests(id));
-  const farms = useSWR<RegionFarms>("region-farms", fetchRegionFarms, { revalidateOnFocus: false });
   const mosaic = useSWR(overlay !== "none" ? "sentinel-mosaic" : null, latestMosaic, { revalidateOnFocus: false, shouldRetryOnError: false });
 
   const plotList = useMemo(() => plots.data ?? [], [plots.data]);
@@ -117,9 +115,7 @@ export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dicti
 
   const selectedNumber = Number(search.get("plot")) || null;
   const selected = plotList.find((plot) => plot.number === selectedNumber) ?? null;
-  const farmId = search.get("farm");
-  const farm = useMemo(() => farms.data?.features.find((feature) => feature.properties.id === farmId) ?? null, [farms.data, farmId]);
-  const target = selected ? `plot:${selected.id}` : farm ? `farm:${farm.properties.id}` : null;
+  const target = selected ? `plot:${selected.id}` : null;
   const shownCount = count && count.target === target ? count : null;
 
   // A count belongs to what is selected: changing the selection stops it.
@@ -140,21 +136,10 @@ export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dicti
     (id: string | null) =>
       go((params) => {
         const plot = plotList.find((item) => item.id === id);
-        params.delete("farm");
         if (plot) params.set("plot", String(plot.number));
         else params.delete("plot");
       }),
     [go, plotList],
-  );
-
-  const selectFarm = useCallback(
-    (id: string | null) =>
-      go((params) => {
-        params.delete("plot");
-        if (id) params.set("farm", id);
-        else params.delete("farm");
-      }),
-    [go],
   );
 
   const startCount = async (key: string, polygon: Polygon) => {
@@ -251,9 +236,6 @@ export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dicti
   }
 
   const Heading = variant === "section" ? "h3" : "h1";
-  const farmInfo = farm?.properties;
-  const moisture = farmInfo ? moistureOf(farmInfo) : null;
-  const signed = (value: number) => (value > 0 ? "+" : value < 0 ? "−" : "") + formatNumber(Math.abs(value), lang, 2);
 
   return (
     <div
@@ -269,9 +251,6 @@ export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dicti
           mine={mineList}
           selectedId={selected?.id ?? null}
           onSelect={select}
-          farms={farms.data ?? null}
-          selectedFarmId={farm?.properties.id ?? null}
-          onSelectFarm={selectFarm}
           palms={shownCount?.state === "done" ? shownCount.palms : null}
           background={background}
           overlayTiles={tiles}
@@ -336,74 +315,6 @@ export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dicti
           </section>
         )}
 
-        {farm && farmInfo && (
-          <section aria-live="polite" className="space-y-3 rounded-xl border border-stone-200 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-lg font-semibold">{fill(t.farm, { id: farmInfo.id })}</h2>
-              <button type="button" onClick={() => selectFarm(null)} className="rounded px-2 py-1 text-sm text-stone-500 hover:bg-stone-100">
-                {dict.common.close}
-              </button>
-            </div>
-            <dl className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-stone-50 p-2">
-                <dt className="text-xs text-stone-500">{t.areaLabel}</dt>
-                <dd className="font-semibold">{fill(t.area, { area: formatNumber(farmInfo.ha, lang, 1) })}</dd>
-              </div>
-              <div className="rounded-lg bg-stone-50 p-2">
-                <dt className="text-xs text-stone-500">{t.greenness}</dt>
-                <dd className="font-semibold" dir="ltr">{formatNumber(farmInfo.ndvi, lang, 2)}</dd>
-              </div>
-              <div className="rounded-lg bg-stone-50 p-2">
-                <dt className="text-xs text-stone-500">{t.moisture}</dt>
-                <dd className="font-semibold" dir="ltr">{farmInfo.ndmi === null ? "–" : signed(farmInfo.ndmi)}</dd>
-              </div>
-            </dl>
-            {moisture && (
-              <div className="space-y-1 text-sm">
-                <p className="flex items-center gap-2 font-medium">
-                  <Swatch colour={moistureColours[moisture]} />
-                  {moisture === "drier" ? t.moistureDrier : moisture === "wetter" ? t.moistureWetter : t.moistureUsual}
-                </p>
-                <p className="text-xs text-stone-500">{fill(t.moistureRank, { pct: farmInfo.drierThan ?? 0 })}</p>
-              </div>
-            )}
-            <PalmCount lang={lang} t={t} count={shownCount} onCount={() => startCount(`farm:${farmInfo.id}`, farm.geometry)} />
-            <button
-              type="button"
-              className="text-sm font-medium text-emerald-800 underline"
-              onClick={() => {
-                const bounds = boundsOf([farm.geometry]);
-                if (bounds) setFocus({ bounds, maxZoom: 17 });
-              }}
-            >
-              {t.zoomTo}
-            </button>
-          </section>
-        )}
-
-        <section className="space-y-2 rounded-xl bg-stone-50 p-4">
-          <h2 className="font-semibold text-stone-900">{t.farmsTitle}</h2>
-          {farms.data && (
-            <p className="text-sm text-stone-600">
-              {fill(t.farmsLead, {
-                count: formatNumber(farms.data.meta.count, lang),
-                from: formatDate(farms.data.meta.imagesFrom, lang),
-                to: formatDate(farms.data.meta.imagesTo, lang),
-              })}
-            </p>
-          )}
-          {farms.error && <Notice tone="error">{t.farmsLoadError}</Notice>}
-          <p className="text-xs text-stone-500">{t.farmsLegend}</p>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-700">
-            <li className="flex items-center gap-2"><Swatch colour={moistureColours.drier} />{t.legendDrier}</li>
-            <li className="flex items-center gap-2"><Swatch colour={moistureColours.usual} />{t.legendUsual}</li>
-            <li className="flex items-center gap-2"><Swatch colour={moistureColours.wetter} />{t.legendWetter}</li>
-          </ul>
-          <button type="button" className={`${buttonClass.secondary} w-full`} onClick={() => setFocus({ bounds: AL_DHAFRA_BOUNDS, maxZoom: 9 })}>
-            {t.showRegion}
-          </button>
-          <p className="text-xs text-stone-500">{farms.data?.meta.attribution}</p>
-        </section>
       </aside>
 
       {requesting && selected && user && (

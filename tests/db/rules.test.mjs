@@ -52,7 +52,7 @@ const dir = join(repo, "supabase/migrations");
 for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
   await db.exec(readFileSync(join(dir, f), "utf8"));
 }
-await db.exec(readFileSync(join(repo, "supabase/seed.sql"), "utf8"));
+await db.exec(readFileSync(new URL("./sample-zone.sql", import.meta.url), "utf8"));
 check("migrations and seed apply", true);
 
 const A = "aaaaaaaa-0000-0000-0000-000000000001"; // owner

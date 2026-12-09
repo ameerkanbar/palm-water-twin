@@ -3,10 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, LngLatBoundsLike, MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { RegionFarms } from "@/lib/farms";
 import type { MapPlot } from "@/lib/types";
 import {
-  addFarmLayers,
   addPalmLayer,
   addPlotLayers,
   boundsOf,
@@ -30,9 +28,6 @@ export type ZoneMapProps = {
   mine: string[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  farms: RegionFarms | null;
-  selectedFarmId: string | null;
-  onSelectFarm: (id: string | null) => void;
   /** Counted palm crowns to ring, as [longitude, latitude]. */
   palms: Array<[number, number]> | null;
   background: Background;
@@ -44,22 +39,20 @@ export type ZoneMapProps = {
 };
 
 export default function ZoneMap(props: ZoneMapProps) {
-  const { plots, mine, selectedId, farms, selectedFarmId, palms, background, overlayTiles, focus, label } = props;
+  const { plots, mine, selectedId, palms, background, overlayTiles, focus, label } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const callbacks = useRef({ onSelect: props.onSelect, onSelectFarm: props.onSelectFarm });
+  const callbacks = useRef({ onSelect: props.onSelect });
   const backgroundRef = useRef(background);
-  const selectedFarmRef = useRef(selectedFarmId);
   const fittedRef = useRef(false);
   // Counts map loads. A page kept in the background keeps its state while
   // its map is rebuilt, so a true/false flag would go stale.
   const [loads, setLoads] = useState(0);
 
   useEffect(() => {
-    callbacks.current = { onSelect: props.onSelect, onSelectFarm: props.onSelectFarm };
+    callbacks.current = { onSelect: props.onSelect };
     backgroundRef.current = background;
-    selectedFarmRef.current = selectedFarmId;
-  }, [props.onSelect, props.onSelectFarm, background, selectedFarmId]);
+  }, [props.onSelect, background]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -68,23 +61,16 @@ export default function ZoneMap(props: ZoneMapProps) {
     mapRef.current = map;
     fittedRef.current = false;
     map.once("load", () => {
-      addFarmLayers(map);
       map.addSource("plots", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       addPlotLayers(map, "plots");
       addPalmLayer(map);
       map.on("click", (event) => {
-        // A plot wins over the green area under it.
+        // A tap on a plot selects it; a tap anywhere else clears the selection.
         const plot = map.queryRenderedFeatures(event.point, { layers: ["plots-fill"] })[0];
-        if (plot) return callbacks.current.onSelect(String(plot.properties?.id));
-        const farm = map.queryRenderedFeatures(event.point, { layers: ["farms-fill"] })[0];
-        if (farm) return callbacks.current.onSelectFarm(String(farm.properties?.id));
-        // Nothing under the tap: clears both the plot and the green area.
-        callbacks.current.onSelect(null);
+        callbacks.current.onSelect(plot ? String(plot.properties?.id) : null);
       });
-      for (const layer of ["plots-fill", "farms-fill"]) {
-        map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
-        map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
-      }
+      map.on("mouseenter", "plots-fill", () => (map.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", "plots-fill", () => (map.getCanvas().style.cursor = ""));
       setLoads((count) => count + 1);
     });
     return () => {
@@ -99,9 +85,8 @@ export default function ZoneMap(props: ZoneMapProps) {
     if (!isReady(map, loads)) return;
     (map.getSource("plots") as GeoJSONSource).setData(plotFeatures(plots, new Set(mine)));
     if (!fittedRef.current && plots.length) {
-      // A link to a green area goes there instead of to the zone.
       const bounds = boundsOf(plots.map((plot) => plot.geojson));
-      if (bounds && !selectedFarmRef.current) map.fitBounds(bounds, { padding: 40, duration: 0, maxZoom: 16 });
+      if (bounds) map.fitBounds(bounds, { padding: 40, duration: 0, maxZoom: 16 });
       fittedRef.current = true;
     }
     return numberMarkers(map, plots);
@@ -119,24 +104,6 @@ export default function ZoneMap(props: ZoneMapProps) {
       if (bounds && !map.getBounds().contains([lon, lat])) map.fitBounds(bounds, { padding: 80, maxZoom: 16 });
     }
   }, [selectedId, plots, loads]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!isReady(map, loads)) return;
-    (map.getSource("farms") as GeoJSONSource).setData(farms ?? { type: "FeatureCollection", features: [] });
-  }, [farms, loads]);
-
-  // Outline the selected green area and, if it is out of view (a shared link), go to it.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!isReady(map, loads)) return;
-    map.setFilter("farms-selected", ["==", ["get", "id"], selectedFarmId ?? ""]);
-    const farm = farms?.features.find((feature) => feature.properties.id === selectedFarmId);
-    if (farm && !map.getBounds().contains([farm.properties.lon, farm.properties.lat])) {
-      const bounds = boundsOf([farm.geometry]);
-      if (bounds) map.fitBounds(bounds, { padding: 60, maxZoom: 16, duration: 0 });
-    }
-  }, [selectedFarmId, farms, loads]);
 
   useEffect(() => {
     const map = mapRef.current;

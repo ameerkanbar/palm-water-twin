@@ -1,6 +1,6 @@
--- Sample zone for trying the app: 24 plots in a 4 x 6 grid near Liwa.
--- They are NOT real farm boundaries. On the farm visit the team draws the
--- real plots in the control panel and retires this zone.
+-- Test zone for tests/db/rules.test.mjs only: 24 plots in a 4 x 6 grid near
+-- Liwa. They are NOT real farm boundaries, and the live project does not use
+-- them: its zone is supabase/zones/liwa-farms.sql.
 
 insert into public.zones (code, name_en, name_ar, is_sample)
 values ('LW1', 'Liwa sample zone', 'منطقة ليوا التجريبية', true)
