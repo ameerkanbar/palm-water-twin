@@ -58,7 +58,7 @@ export const en = {
     heroAlt: "Date palm groves of the Liwa oasis below the red dunes of the Empty Quarter",
     photoBy: "Photo: {author} · {licence}",
     stats: [
-      { value: "100 km", label: "the arc of the Liwa oasis, east to west, with some 50 villages", source: "Wikipedia" },
+      { value: "100 km", label: "the arc of the Liwa oasis, east to west, with some 50 villages", source: "" },
       { value: "1/3", label: "of the groundwater the UAE gives its main crops goes to date palms", source: "Al-Muaini et al., ICBA" },
       { value: "2.5×", label: "the water the palms need: what sap-flow studies found many farms give", source: "The National" },
       { value: "60–190 L", label: "a mature palm takes up a day: the low end in winter, the high end in summer", source: "Al-Muaini et al., 2019" },
@@ -487,7 +487,6 @@ export const en = {
     sourcesTitle: "Where the numbers come from",
     weather: "Weather and water amounts: Open-Meteo",
     satellite: "Moisture, greenness and the plan by part: Sentinel-2 (ESA Copernicus)",
-    photos: "Photos of Liwa: Wikimedia Commons, credited on each photo",
     madeFor: "Made for the date farms of the Liwa oasis, Abu Dhabi.",
   },
 };

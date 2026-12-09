@@ -61,7 +61,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               <div key={stat.value} className="border-s-2 border-amber-400/70 ps-4">
                 <dt className="plot-number text-3xl font-semibold text-amber-300">{stat.value}</dt>
                 <dd className="mt-2 text-sm text-white/85">{stat.label}</dd>
-                <dd className="mt-1 text-xs text-white/55">{stat.source}</dd>
+                {stat.source && <dd className="mt-1 text-xs text-white/55">{stat.source}</dd>}
               </div>
             ))}
           </dl>

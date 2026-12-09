@@ -19,7 +19,6 @@ export function SiteFooter({ dict }: { dict: Dictionary }) {
             <li>{footer.weather}</li>
             <li>{footer.satellite}</li>
             <li>{footer.imagery}</li>
-            <li>{footer.photos}</li>
           </ul>
         </div>
         <div className="space-y-1.5 text-stone-400">

@@ -1,5 +1,5 @@
 /**
- * Photos of Liwa from Wikimedia Commons, shown with their author and licence.
+ * Photos of Liwa, with the author and licence of each (shown as its tooltip).
  * The browser loads them from Wikimedia's own servers; nothing is copied into
  * this repository. Each one links back to its page on Commons.
  */
@@ -33,6 +33,3 @@ const fileName = (photo: Photo) => photo.path.split("/").pop() as string;
 /** A scaled copy from Wikimedia: 960, 1280 or 1920 pixels wide. */
 export const photoUrl = (photo: Photo, width: 960 | 1280 | 1920) =>
   `https://upload.wikimedia.org/wikipedia/commons/thumb/${photo.path}/${width}px-${fileName(photo)}`;
-
-/** The photo's page on Wikimedia Commons, with its full licence. */
-export const photoPage = (photo: Photo) => `https://commons.wikimedia.org/wiki/File:${fileName(photo)}`;
