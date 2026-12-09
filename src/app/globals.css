@@ -29,3 +29,16 @@ html[lang="ar"] body {
   color: #fff;
   text-shadow: 0 0 3px #1c1917, 0 0 2px #1c1917, 0 0 1px #1c1917;
 }
+
+/* Tailwind 4 leaves buttons with the arrow cursor; anything clickable shows the hand. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  label:has(> input[type="radio"]:not(:disabled)) {
+    cursor: pointer;
+  }
+}

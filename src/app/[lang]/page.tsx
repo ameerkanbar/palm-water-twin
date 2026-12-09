@@ -59,7 +59,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           <dl className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
             {home.stats.map((stat) => (
               <div key={stat.value} className="border-s-2 border-amber-400/70 ps-4">
-                <dt className="plot-number text-3xl font-semibold text-amber-300">{stat.value}</dt>
+                <dt className="text-3xl font-semibold tabular-nums text-amber-300">{stat.value}</dt>
                 <dd className="mt-2 text-sm text-white/85">{stat.label}</dd>
                 {stat.source && <dd className="mt-1 text-xs text-white/55">{stat.source}</dd>}
               </div>
@@ -114,7 +114,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           <ol className="mt-10 grid gap-6 sm:grid-cols-3">
             {home.steps.map((step, index) => (
               <li key={step.title} className="relative border-t-2 border-amber-600 pt-5">
-                <span className="plot-number text-4xl font-semibold text-amber-700/80">
+                <span className="text-4xl font-semibold tabular-nums text-amber-700/80">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <h3 className="mt-2 text-lg font-semibold text-stone-900">{step.title}</h3>
