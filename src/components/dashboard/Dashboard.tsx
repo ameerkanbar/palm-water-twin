@@ -4,17 +4,17 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
+import { formatDate, uaeToday } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "../auth/AuthProvider";
 import { buttonClass, Card, Notice, Spinner } from "../ui";
+import { HomePanel } from "./HomePanel";
 import { JobPanel } from "./JobPanel";
 import { OverviewPanel } from "./OverviewPanel";
 import { RequestsPanel } from "./RequestsPanel";
+import { currentTab, tabsFor } from "./tabs";
 import { TeamPanel } from "./TeamPanel";
 import { ZonePanel } from "./ZonePanel";
-
-const ALL_TABS = ["requests", "overview", "plots", "team", "job"] as const;
-type Tab = (typeof ALL_TABS)[number];
 
 export function Dashboard({ lang, dict }: { lang: Locale; dict: Dictionary }) {
   const t = dict.dashboard;
@@ -45,31 +45,16 @@ export function Dashboard({ lang, dict }: { lang: Locale; dict: Dictionary }) {
     );
   }
 
-  // Admins review requests; super admins get every tab.
-  const tabs: Tab[] = isSuperAdmin ? [...ALL_TABS] : ["requests"];
-  const asked = search.get("tab") as Tab | null;
-  const tab: Tab = asked && tabs.includes(asked) ? asked : "requests";
-  const open = (next: Tab) => router.replace(`${pathname}?tab=${next}`, { scroll: false });
+  // The menu beside the page picks the section; it lives in the URL (?tab=team).
+  const tab = currentTab(search.get("tab"), tabsFor(isSuperAdmin));
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-semibold text-stone-900">{t.title}</h1>
-      {tabs.length > 1 && (
-        <div role="tablist" className="flex flex-wrap gap-2">
-          {tabs.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              onClick={() => open(value)}
-              className={`rounded-full px-4 py-2 text-sm font-medium ${tab === value ? "bg-emerald-800 text-white" : "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`}
-            >
-              {t.tabs[value]}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="mx-auto max-w-7xl space-y-5">
+      <header>
+        <h1 className="text-2xl font-semibold text-stone-900">{t.tabs[tab]}</h1>
+        <p className="mt-1 text-sm text-stone-500">{formatDate(uaeToday(), lang)}</p>
+      </header>
+      {tab === "home" && <HomePanel lang={lang} dict={dict} />}
       {tab === "requests" && <RequestsPanel lang={lang} dict={dict} canRevoke={isSuperAdmin} />}
       {tab === "overview" && <OverviewPanel lang={lang} dict={dict} />}
       {tab === "plots" && <ZonePanel lang={lang} dict={dict} />}

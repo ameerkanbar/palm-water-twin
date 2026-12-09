@@ -3,62 +3,146 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import useSWR from "swr";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
-import { fill } from "@/lib/format";
+import { fetchOverview, fetchRequests, fetchTeam } from "@/lib/data";
+import { formatNumber } from "@/lib/format";
 import { useAuth } from "../auth/AuthProvider";
 import { PalmIcon } from "../PalmIcon";
+import { currentTab, tabsFor, type Tab } from "./tabs";
 
-/** The control panel's own frame. People sign in on the website's one sign-in page. */
+/**
+ * The control panel's own frame: a menu down the start side (the right in
+ * Arabic, the left in English) and the open section beside it. On a phone
+ * the menu becomes a bar across the top. People sign in on the website's
+ * one sign-in page.
+ */
 export function DashboardShell({ lang, dict, children }: { lang: Locale; dict: Dictionary; children: ReactNode }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-stone-100">
-      <header className="sticky top-0 z-30 bg-[#0e3a2c] text-emerald-50">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4">
-          <Link href={`/${lang}/dashboard`} className="flex min-w-0 items-center gap-2 font-semibold">
-            <PalmIcon className="h-6 w-6 shrink-0 text-amber-300" />
-            <span className="truncate">{dict.meta.title}</span>
-            <span className="hidden rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium sm:inline">{dict.dashboard.title}</span>
-          </Link>
-          <Suspense fallback={<div className="h-9 w-24" aria-hidden />}>
-            <ShellActions lang={lang} dict={dict} />
-          </Suspense>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
+    <div className="flex min-h-full flex-1 flex-col bg-[#faf7f0] lg:flex-row">
+      <Suspense fallback={<div className="bg-emerald-950 lg:w-64" aria-hidden />}>
+        <Menu lang={lang} dict={dict} />
+      </Suspense>
+      <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">{children}</main>
     </div>
   );
 }
 
-function ShellActions({ lang, dict }: { lang: Locale; dict: Dictionary }) {
+const ICONS: Record<Tab | "map" | "site", ReactNode> = {
+  home: <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" />,
+  requests: <path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01" />,
+  overview: <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15" />,
+  plots: <path d="M4 4h16v16H4zM4 12h16M12 4v16" />,
+  team: <path d="M3 20a6 6 0 0112 0M9 11a4 4 0 100-8 4 4 0 000 8zM17 11a3 3 0 100-6M21 20a5 5 0 00-4-4.9" />,
+  job: <path d="M12 3a9 9 0 110 18 9 9 0 010-18zM12 7v5l3 2" />,
+  map: <path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" />,
+  site: <path d="M3 11l9-7 9 7M5 10v10h14V10" />,
+};
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 shrink-0" aria-hidden>
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
+  const t = dict.dashboard;
   const pathname = usePathname();
   const search = useSearchParams();
-  const { user, teamRole, signOut } = useAuth();
+  const { user, teamRole, canReview, isSuperAdmin, signOut } = useAuth();
+  const tabs = canReview ? tabsFor(isSuperAdmin) : [];
+  const tab = currentTab(search.get("tab"), tabs);
+
+  // Counts beside the menu items, from the same lists the sections load.
+  const pending = useSWR(canReview ? ["requests", true] : null, ([, onlyPending]) => fetchRequests(onlyPending));
+  const overview = useSWR(isSuperAdmin ? "overview" : null, fetchOverview);
+  const team = useSWR(isSuperAdmin ? "team" : null, fetchTeam);
+  const counts: Partial<Record<Tab, number | undefined>> = {
+    requests: pending.data?.length,
+    overview: overview.data?.length,
+    team: team.data?.length,
+  };
+
   const other: Locale = lang === "en" ? "ar" : "en";
   const query = search.toString();
   const switchHref = `/${other}${pathname.replace(/^\/(en|ar)(?=\/|$)/, "")}${query ? `?${query}` : ""}`;
+  const item = (active: boolean) =>
+    `flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] ${active ? "bg-emerald-800 font-semibold text-white" : "text-emerald-100 hover:bg-emerald-900"}`;
 
   return (
-    <div className="flex items-center gap-2 text-sm">
+    <aside className="sticky top-0 z-30 flex shrink-0 flex-col bg-emerald-950 text-emerald-50 lg:h-dvh lg:w-64">
+      <div className="flex items-center justify-between gap-3 px-4 py-4 lg:px-5 lg:py-5">
+        <Link href={`/${lang}/dashboard`} className="flex min-w-0 items-center gap-2 text-lg font-semibold">
+          <PalmIcon className="h-7 w-7 shrink-0 text-emerald-300" />
+          <span className="truncate">{dict.meta.title}</span>
+        </Link>
+        <div className="flex shrink-0 items-center gap-2 text-sm lg:hidden">
+          <Link href={switchHref} hrefLang={other} lang={other} className="rounded-full border border-emerald-700 px-3 py-1">
+            {dict.nav.switchTo}
+          </Link>
+          {user && (
+            <button type="button" onClick={() => signOut()} className="rounded-full border border-emerald-700 px-3 py-1">
+              {dict.nav.logout}
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="hidden px-5 pb-2 text-xs font-medium text-emerald-300/80 lg:block">{t.title}</p>
+
+      <nav aria-label={t.menu} className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-0">
+        {tabs.map((value) => (
+          <Link
+            key={value}
+            href={`${pathname}?tab=${value}`}
+            replace
+            scroll={false}
+            aria-current={tab === value ? "page" : undefined}
+            className={item(tab === value)}
+          >
+            <Icon name={value} />
+            {t.tabs[value]}
+            {counts[value] != null && (
+              <span className={`ms-auto rounded-full px-2 py-0.5 text-xs tabular-nums ${tab === value ? "bg-emerald-950/40" : "bg-emerald-800"}`}>
+                {formatNumber(counts[value] as number, lang)}
+              </span>
+            )}
+          </Link>
+        ))}
+        {tabs.length > 0 && <div className="mx-1 hidden border-t border-emerald-800/70 lg:my-3 lg:block" />}
+        <Link href={`/${lang}/map`} className={item(false)}>
+          <Icon name="map" />
+          {dict.nav.map}
+        </Link>
+        <Link href={`/${lang}`} className={item(false)}>
+          <Icon name="site" />
+          {t.site}
+        </Link>
+      </nav>
+
       {user && (
-        <span className="hidden max-w-[16rem] truncate text-emerald-100 md:inline" dir="ltr" title={fill(dict.dashboard.signedInAs, { email: user.email ?? "" })}>
-          {user.email}
-        </span>
+        <div className="m-3 hidden rounded-xl bg-emerald-900/70 p-3 lg:block">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400 font-bold uppercase text-emerald-950">
+              {(user.email ?? "?").slice(0, 1)}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold" dir="ltr">{user.email}</p>
+              {teamRole && teamRole !== "job" && <p className="text-xs text-emerald-300">{t.roles[teamRole]}</p>}
+            </div>
+          </div>
+          <div className="mt-3 flex gap-2 text-xs">
+            <Link href={switchHref} hrefLang={other} lang={other} className="flex-1 rounded-md border border-emerald-700 py-1.5 text-center hover:bg-emerald-800">
+              {dict.nav.switchTo}
+            </Link>
+            {/* The page then sends the signed-out visitor to the sign-in page. */}
+            <button type="button" onClick={() => signOut()} className="flex-1 rounded-md border border-emerald-700 py-1.5 hover:bg-emerald-800">
+              {dict.nav.logout}
+            </button>
+          </div>
+        </div>
       )}
-      {teamRole && teamRole !== "job" && (
-        <span className="rounded-full bg-amber-300 px-2.5 py-0.5 text-xs font-semibold text-[#0e3a2c]">{dict.dashboard.roles[teamRole]}</span>
-      )}
-      <Link href={`/${lang}/map`} className="hidden rounded-md px-3 py-1.5 hover:bg-white/10 sm:inline-block">
-        {dict.nav.map}
-      </Link>
-      <Link href={switchHref} hrefLang={other} lang={other} className="rounded-full border border-white/30 px-3 py-1.5 hover:bg-white/10">
-        {dict.nav.switchTo}
-      </Link>
-      {user && (
-        // The page then sends the signed-out visitor to the sign-in page.
-        <button type="button" onClick={() => signOut()} className="rounded-md px-3 py-1.5 hover:bg-white/10">
-          {dict.nav.logout}
-        </button>
-      )}
-    </div>
+    </aside>
   );
 }

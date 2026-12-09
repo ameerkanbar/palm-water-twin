@@ -72,3 +72,35 @@ export async function fetchJobStatus() {
     pendingRequests: pending.count ?? 0,
   };
 }
+
+/** ET0 for one day, averaged over the zones that have it. */
+export type Et0Day = { day: string; et0: number; forecast: boolean };
+
+/** Everything the control panel's overview needs besides the plot list. */
+export async function fetchDashboardSummary(today: string, from: string, to: string) {
+  const db = client();
+  const [plots, weather, alerts] = await Promise.all([
+    db.from("plots").select("zone_id, status"),
+    db.from("weather_daily").select("day, et0_mm, is_forecast").gte("day", from).lte("day", to),
+    db.from("alerts").select("plot_id, kind, scene_date").is("seen_at", null).order("scene_date", { ascending: false }),
+  ]);
+  for (const result of [plots, weather, alerts]) if (result.error) throw result.error;
+
+  const byDay = new Map<string, { sum: number; count: number; forecast: boolean }>();
+  for (const row of (weather.data ?? []) as { day: string; et0_mm: number | null; is_forecast: boolean }[]) {
+    if (row.et0_mm == null) continue;
+    const entry = byDay.get(row.day) ?? { sum: 0, count: 0, forecast: row.is_forecast };
+    entry.sum += Number(row.et0_mm);
+    entry.count += 1;
+    byDay.set(row.day, entry);
+  }
+  const et0: Et0Day[] = [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, { sum, count }]) => ({ day, et0: sum / count, forecast: day > today }));
+
+  return {
+    plots: (plots.data ?? []) as { zone_id: string; status: "available" | "pending" | "taken" }[],
+    et0,
+    alerts: (alerts.data ?? []) as Pick<Alert, "plot_id" | "kind" | "scene_date">[],
+  };
+}
