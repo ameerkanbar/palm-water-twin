@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
+import { LEGACY_SESSION_KEY, supabase } from "@/lib/supabase";
 
 export type TeamRole = "super_admin" | "admin" | "job";
 
@@ -31,6 +31,30 @@ const AuthContext = createContext<AuthState>({
   signOut: async () => {},
 });
 
+/**
+ * Sessions used to be kept in localStorage. Moves one found there into the
+ * cookies once, so nobody is signed out by the change.
+ */
+async function restoreLegacySession(client: SupabaseClient) {
+  let key: string | undefined;
+  let saved: { access_token?: string; refresh_token?: string } | null = null;
+  try {
+    key = Object.keys(window.localStorage).find((name) => LEGACY_SESSION_KEY.test(name));
+    if (!key) return;
+    saved = JSON.parse(window.localStorage.getItem(key) ?? "null");
+  } catch {
+    return;
+  }
+  const forget = () => window.localStorage.removeItem(key as string);
+  if (!saved?.access_token || !saved.refresh_token) return forget();
+  const { data } = await client.auth.getSession();
+  if (data.session) return forget();
+  const { error } = await client.auth.setSession({ access_token: saved.access_token, refresh_token: saved.refresh_token });
+  // Keep the old copy after a network error, to try again on the next visit;
+  // drop it once it is in the cookies or the server has refused it.
+  if (!error || (error.status && error.status < 500)) forget();
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!supabase);
   const [user, setUser] = useState<User | null>(null);
@@ -52,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const client = supabase;
     if (!client) return;
-    client.auth.getSession().then(({ data }) => load(data.session));
+    restoreLegacySession(client).then(() => client.auth.getSession()).then(({ data }) => load(data.session));
     const { data } = client.auth.onAuthStateChange((event, session) => {
       if (event === "INITIAL_SESSION") return;
       // Supabase asks not to await other calls inside this callback.

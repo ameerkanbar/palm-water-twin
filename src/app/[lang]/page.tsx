@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SignedIn, SignedOut } from "@/components/auth/ForAccount";
 import { LiwaPhoto } from "@/components/LiwaPhoto";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -7,6 +8,9 @@ import { getDictionary, hasLocale } from "@/i18n/dictionaries";
 import type { PhotoId } from "@/lib/liwaPhotos";
 
 const LANDMARKS: PhotoId[] = ["moreeb", "mezairaa", "dates", "sarab", "road"];
+
+const heroSecondary =
+  "rounded-lg border border-white/60 bg-white/10 px-5 py-3 font-medium text-white backdrop-blur-sm hover:bg-white/20";
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -36,12 +40,16 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               >
                 {home.cta}
               </Link>
-              <Link
-                href={`/${lang}/my`}
-                className="rounded-lg border border-white/60 bg-white/10 px-5 py-3 font-medium text-white backdrop-blur-sm hover:bg-white/20"
-              >
-                {home.myPlotsCta}
-              </Link>
+              <SignedIn>
+                <Link href={`/${lang}/my`} className={heroSecondary}>
+                  {home.myPlotsCta}
+                </Link>
+              </SignedIn>
+              <SignedOut>
+                <Link href={`/${lang}/login`} className={heroSecondary}>
+                  {dict.nav.login}
+                </Link>
+              </SignedOut>
             </div>
           </div>
         </section>
@@ -178,12 +186,16 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               >
                 {home.cta}
               </Link>
-              <Link
-                href={`/${lang}/login`}
-                className="rounded-lg border border-white/60 px-5 py-3 font-medium text-white hover:bg-white/10"
-              >
-                {dict.auth.title}
-              </Link>
+              <SignedIn>
+                <Link href={`/${lang}/my`} className={heroSecondary}>
+                  {home.myPlotsCta}
+                </Link>
+              </SignedIn>
+              <SignedOut>
+                <Link href={`/${lang}/login`} className={heroSecondary}>
+                  {dict.nav.login}
+                </Link>
+              </SignedOut>
             </div>
           </div>
         </section>

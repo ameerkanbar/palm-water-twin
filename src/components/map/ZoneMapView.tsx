@@ -207,8 +207,7 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
     const isMember = memberIds.has(selected.id);
     const isMyRequest = pendingIds.has(selected.id);
     if (selected.status === "available") {
-      action =
-        ready && user ? (
+      action = !ready ? null : user ? (
           <button type="button" className={`${buttonClass.primary} w-full`} onClick={() => setRequesting(true)}>
             {t.request}
           </button>
