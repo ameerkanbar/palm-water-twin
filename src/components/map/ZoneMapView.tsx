@@ -77,7 +77,11 @@ function PalmCount({ lang, t, count, onCount }: { lang: Locale; t: Dictionary["m
   );
 }
 
-export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) {
+/**
+ * The zone's plots on a satellite map. `page` fills the control panel's frame, where a signed-in
+ * owner requests a plot; `section` is the same map inside the home page, where visitors look first.
+ */
+export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dictionary; variant: "page" | "section" }) {
   const t = dict.map;
   const router = useRouter();
   const pathname = usePathname();
@@ -207,7 +211,12 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
     const isMember = memberIds.has(selected.id);
     const isMyRequest = pendingIds.has(selected.id);
     if (selected.status === "available") {
-      action = !ready ? null : user ? (
+      action = !ready ? null : user && variant === "section" ? (
+          // On the website the plot is requested from the control panel.
+          <Link href={`/${lang}/map?plot=${selected.number}${zone ? `&zone=${zone.code}` : ""}`} className={`${buttonClass.primary} w-full`}>
+            {t.requestInPanel}
+          </Link>
+        ) : user ? (
           <button type="button" className={`${buttonClass.primary} w-full`} onClick={() => setRequesting(true)}>
             {t.request}
           </button>
@@ -241,13 +250,20 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
     }
   }
 
+  const Heading = variant === "section" ? "h3" : "h1";
   const farmInfo = farm?.properties;
   const moisture = farmInfo ? moistureOf(farmInfo) : null;
   const signed = (value: number) => (value > 0 ? "+" : value < 0 ? "−" : "") + formatNumber(Math.abs(value), lang, 2);
 
   return (
-    <div className="flex flex-1 flex-col md:h-[calc(100dvh-4rem)] md:flex-row">
-      <div className="relative h-[55dvh] md:h-auto md:flex-1">
+    <div
+      className={
+        variant === "section"
+          ? "flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white md:h-[640px] md:flex-row"
+          : "flex flex-1 flex-col lg:h-dvh lg:flex-row"
+      }
+    >
+      <div className={`relative h-[55dvh] ${variant === "section" ? "md:h-auto md:flex-1" : "lg:h-auto lg:flex-1"}`}>
         <ZoneMap
           plots={plotList}
           mine={mineList}
@@ -272,9 +288,11 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
           status={overlayStatus}
         />
       </div>
-      <aside className="w-full space-y-4 border-stone-200 bg-white p-4 md:w-96 md:overflow-y-auto md:border-s">
+      <aside
+        className={`w-full space-y-4 border-stone-200 bg-white p-4 ${variant === "section" ? "md:w-96 md:overflow-y-auto md:border-s" : "lg:w-96 lg:overflow-y-auto lg:border-s"}`}
+      >
         <div>
-          <h1 className="text-xl font-semibold text-stone-900">{zoneName || t.title}</h1>
+          <Heading className="text-xl font-semibold text-stone-900">{zoneName || t.title}</Heading>
           <p className="mt-1 text-sm text-stone-600">{t.help}</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-700">

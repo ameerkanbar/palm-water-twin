@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import useSWR from "swr";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
@@ -12,10 +12,10 @@ import { PalmIcon } from "../PalmIcon";
 import { currentTab, tabsFor, type Tab } from "./tabs";
 
 /**
- * The control panel's own frame: a menu down the start side (the right in
- * Arabic, the left in English) and the open section beside it. On a phone
- * the menu becomes a bar across the top. People sign in on the website's
- * one sign-in page.
+ * The frame of every signed-in page: a menu down the start side (the right
+ * in Arabic, the left in English) and the open page beside it. Everyone gets
+ * their farm's pages; admins also get plot requests and super admins every
+ * management section. On a phone the menu becomes a bar across the top.
  */
 export function DashboardShell({ lang, dict, children }: { lang: Locale; dict: Dictionary; children: ReactNode }) {
   return (
@@ -23,12 +23,17 @@ export function DashboardShell({ lang, dict, children }: { lang: Locale; dict: D
       <Suspense fallback={<div className="bg-emerald-950 lg:w-64" aria-hidden />}>
         <Menu lang={lang} dict={dict} />
       </Suspense>
-      <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">{children}</main>
+      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
     </div>
   );
 }
 
-const ICONS: Record<Tab | "map" | "site", ReactNode> = {
+type FarmPage = "my" | "today" | "alerts" | "map";
+
+const ICONS: Record<Tab | FarmPage | "site", ReactNode> = {
+  my: <path d="M12 21V11M12 11c-2-3-5-4-8-3 1 3 4 4 8 3zM12 11c2-3 5-4 8-3-1 3-4 4-8 3zM12 8c0-3 1-5 3-6M12 8c0-3-1-5-3-6" />,
+  today: <path d="M12 3s-6 7-6 11a6 6 0 0012 0c0-4-6-11-6-11z" />,
+  alerts: <path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4" />,
   home: <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" />,
   requests: <path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01" />,
   overview: <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15" />,
@@ -51,9 +56,11 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
   const t = dict.dashboard;
   const pathname = usePathname();
   const search = useSearchParams();
-  const { user, teamRole, canReview, isSuperAdmin, signOut } = useAuth();
+  const router = useRouter();
+  const { ready, user, teamRole, canReview, isSuperAdmin, signOut } = useAuth();
   const tabs = canReview ? tabsFor(isSuperAdmin) : [];
-  const tab = currentTab(search.get("tab"), tabs);
+  const onDashboard = pathname.endsWith("/dashboard");
+  const tab = onDashboard ? currentTab(search.get("tab"), tabs) : null;
 
   // Counts beside the menu items, from the same lists the sections load.
   const pending = useSWR(canReview ? ["requests", true] : null, ([, onlyPending]) => fetchRequests(onlyPending));
@@ -65,16 +72,31 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
     team: team.data?.length,
   };
 
+  const farm: Array<{ page: FarmPage; href: string; label: string; active: boolean }> = user
+    ? [
+        // A plot's own page belongs to My plots.
+        { page: "my", href: `/${lang}/my`, label: dict.nav.myPlots, active: /\/(my|plot)$/.test(pathname) },
+        { page: "today", href: `/${lang}/today`, label: dict.nav.today, active: pathname.endsWith("/today") },
+        { page: "alerts", href: `/${lang}/alerts`, label: dict.nav.alerts, active: pathname.endsWith("/alerts") },
+        { page: "map", href: `/${lang}/map`, label: t.pickPlot, active: pathname.endsWith("/map") },
+      ]
+    : [];
+
   const other: Locale = lang === "en" ? "ar" : "en";
   const query = search.toString();
   const switchHref = `/${other}${pathname.replace(/^\/(en|ar)(?=\/|$)/, "")}${query ? `?${query}` : ""}`;
   const item = (active: boolean) =>
     `flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] ${active ? "bg-emerald-800 font-semibold text-white" : "text-emerald-100 hover:bg-emerald-900"}`;
+  const group = "hidden px-3 pt-2 pb-1 text-xs font-medium text-emerald-300/80 lg:block";
+  const logOut = async () => {
+    await signOut();
+    router.push(`/${lang}`);
+  };
 
   return (
     <aside className="sticky top-0 z-30 flex shrink-0 flex-col bg-emerald-950 text-emerald-50 lg:h-dvh lg:w-64">
       <div className="flex items-center justify-between gap-3 px-4 py-4 lg:px-5 lg:py-5">
-        <Link href={`/${lang}/dashboard`} className="flex min-w-0 items-center gap-2 text-lg font-semibold">
+        <Link href={`/${lang}/${canReview ? "dashboard" : "my"}`} className="flex min-w-0 items-center gap-2 text-lg font-semibold">
           <PalmIcon className="h-7 w-7 shrink-0 text-emerald-300" />
           <span className="truncate">{dict.meta.title}</span>
         </Link>
@@ -83,20 +105,19 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
             {dict.nav.switchTo}
           </Link>
           {user && (
-            <button type="button" onClick={() => signOut()} className="rounded-full border border-emerald-700 px-3 py-1">
+            <button type="button" onClick={logOut} className="rounded-full border border-emerald-700 px-3 py-1">
               {dict.nav.logout}
             </button>
           )}
         </div>
       </div>
-      <p className="hidden px-5 pb-2 text-xs font-medium text-emerald-300/80 lg:block">{t.title}</p>
 
       <nav aria-label={t.menu} className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-0">
+        {tabs.length > 0 && <p className={group}>{t.groupTeam}</p>}
         {tabs.map((value) => (
           <Link
             key={value}
-            href={`${pathname}?tab=${value}`}
-            replace
+            href={`/${lang}/dashboard?tab=${value}`}
             scroll={false}
             aria-current={tab === value ? "page" : undefined}
             className={item(tab === value)}
@@ -110,11 +131,14 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
             )}
           </Link>
         ))}
-        {tabs.length > 0 && <div className="mx-1 hidden border-t border-emerald-800/70 lg:my-3 lg:block" />}
-        <Link href={`/${lang}/map`} className={item(false)}>
-          <Icon name="map" />
-          {dict.nav.map}
-        </Link>
+        {farm.length > 0 && <p className={`${group} ${tabs.length ? "lg:mt-3" : ""}`}>{t.groupFarm}</p>}
+        {farm.map((link) => (
+          <Link key={link.page} href={link.href} aria-current={link.active ? "page" : undefined} className={item(link.active)}>
+            <Icon name={link.page} />
+            {link.label}
+          </Link>
+        ))}
+        {ready && <div className="mx-1 hidden border-t border-emerald-800/70 lg:my-3 lg:block" />}
         <Link href={`/${lang}`} className={item(false)}>
           <Icon name="site" />
           {t.site}
@@ -136,8 +160,7 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
             <Link href={switchHref} hrefLang={other} lang={other} className="flex-1 rounded-md border border-emerald-700 py-1.5 text-center hover:bg-emerald-800">
               {dict.nav.switchTo}
             </Link>
-            {/* The page then sends the signed-out visitor to the sign-in page. */}
-            <button type="button" onClick={() => signOut()} className="flex-1 rounded-md border border-emerald-700 py-1.5 hover:bg-emerald-800">
+            <button type="button" onClick={logOut} className="flex-1 rounded-md border border-emerald-700 py-1.5 hover:bg-emerald-800">
               {dict.nav.logout}
             </button>
           </div>

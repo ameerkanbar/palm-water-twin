@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { SignedIn, SignedOut } from "@/components/auth/ForAccount";
 import { LiwaPhoto } from "@/components/LiwaPhoto";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ZoneMapView } from "@/components/map/ZoneMapView";
 import { getDictionary, hasLocale } from "@/i18n/dictionaries";
 import type { PhotoId } from "@/lib/liwaPhotos";
 
@@ -35,7 +37,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <p className="mt-3 max-w-2xl text-white/75">{home.body}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
-                href={`/${lang}/map`}
+                href="#map"
                 className="rounded-lg bg-emerald-800 px-5 py-3 font-medium text-white hover:bg-emerald-900"
               >
                 {home.cta}
@@ -65,6 +67,20 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               </div>
             ))}
           </dl>
+        </section>
+
+        {/* The zone map: anyone can look; requesting a plot happens in the control panel. */}
+        <section id="map" aria-labelledby="map-title" className="scroll-mt-16 bg-[#faf7f0]">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
+            <h2 id="map-title" className="text-3xl font-semibold tracking-tight text-stone-900">{home.mapTitle}</h2>
+            <p className="mt-3 max-w-2xl text-stone-600">{home.mapLead}</p>
+            <div className="mt-8">
+              {/* The selected plot lives in the URL (?plot=20), read after the static page. */}
+              <Suspense fallback={<div className="h-[55dvh] animate-pulse rounded-2xl bg-stone-300 md:h-[640px]" />}>
+                <ZoneMapView lang={lang} dict={dict} variant="section" />
+              </Suspense>
+            </div>
+          </div>
         </section>
 
         {/* The problem. */}
@@ -181,7 +197,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/85">{home.ctaBody}</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
-                href={`/${lang}/map`}
+                href="#map"
                 className="rounded-lg bg-white px-5 py-3 font-medium text-emerald-900 hover:bg-stone-100"
               >
                 {home.cta}

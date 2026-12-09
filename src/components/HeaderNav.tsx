@@ -31,24 +31,17 @@ export function HeaderNav({ lang, nav }: { lang: Locale; nav: Dictionary["nav"] 
   const query = search.toString();
   const switchHref = `/${other}${rest}${query ? `?${query}` : ""}`;
 
+  // The map is a section of the home page; everything an account does is in its control panel.
   const links = [
-    { href: `/${lang}/map`, label: nav.map },
-    ...(user
-      ? [
-          { href: `/${lang}/my`, label: nav.myPlots },
-          { href: `/${lang}/today`, label: nav.today },
-          { href: `/${lang}/alerts`, label: nav.alerts },
-        ]
-      : []),
-    // Only admins and super admins see the control panel.
-    ...(canReview ? [{ href: `/${lang}/dashboard`, label: nav.dashboard }] : []),
+    { href: `/${lang}#map`, label: nav.map },
+    ...(user ? [{ href: `/${lang}/${canReview ? "dashboard" : "my"}`, label: nav.dashboard }] : []),
   ];
   const linkClass = (href: string) =>
     `block rounded-md px-3 py-2 ${pathname === href ? "bg-emerald-50 font-semibold text-emerald-900" : "text-stone-700 hover:bg-stone-100"}`;
 
   const logOut = async () => {
     await signOut();
-    router.push(`/${lang}/map`);
+    router.push(`/${lang}`);
   };
   const account = !ready ? null : user ? (
     <button type="button" onClick={logOut} className="block w-full rounded-md px-3 py-2 text-start text-stone-700 hover:bg-stone-100">

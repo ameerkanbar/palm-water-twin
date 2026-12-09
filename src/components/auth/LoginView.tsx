@@ -150,7 +150,7 @@ export function LoginView({ lang, dict }: { lang: Locale; dict: Dictionary }) {
         <button type="submit" disabled={busy} className={`${buttonClass.primary} w-full`}>
           {mode === "signIn" ? (busy ? t.signingIn : t.signIn) : busy ? t.signingUp : t.signUp}
         </button>
-        <Link href={`/${lang}/map`} className="block text-center text-sm text-emerald-800 underline">
+        <Link href={`/${lang}#map`} className="block text-center text-sm text-emerald-800 underline">
           {t.browseWithout}
         </Link>
       </form>

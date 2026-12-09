@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
 import { formatDate, uaeToday } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "../auth/AuthProvider";
-import { buttonClass, Card, Notice, Spinner } from "../ui";
+import { Notice, Spinner } from "../ui";
 import { HomePanel } from "./HomePanel";
 import { JobPanel } from "./JobPanel";
 import { OverviewPanel } from "./OverviewPanel";
@@ -24,26 +23,22 @@ export function Dashboard({ lang, dict }: { lang: Locale; dict: Dictionary }) {
   const pathname = usePathname();
   const query = search.toString();
 
-  // Signed out (or just logged out): the website's one sign-in page brings the team back here.
+  // Someone who logs out here goes to the website (the menu sends them); only a visitor who
+  // arrives signed out is sent to the sign-in page, which brings them back here.
+  const wasSignedIn = useRef(false);
   useEffect(() => {
-    if (supabase && ready && !user) {
+    if (user) wasSignedIn.current = true;
+  }, [user]);
+  useEffect(() => {
+    if (supabase && ready && !user && !wasSignedIn.current) {
       router.replace(`/${lang}/login?next=${encodeURIComponent(`${pathname}${query ? `?${query}` : ""}`)}`);
     }
-  }, [ready, user, lang, pathname, query, router]);
+    // Farm owners' control panel starts at their plots.
+    if (ready && user && !canReview) router.replace(`/${lang}/my`);
+  }, [ready, user, canReview, lang, pathname, query, router]);
 
   if (!supabase) return <Notice tone="warning">{dict.common.notConfigured}</Notice>;
-  if (!ready || !user) return <Spinner label={dict.common.loading} />;
-  // Normal users and the job account have nothing here.
-  if (!canReview) {
-    return (
-      <Card className="mx-auto max-w-md space-y-4">
-        <Notice tone="warning">{t.teamOnly}</Notice>
-        <Link href={`/${lang}/my`} className={buttonClass.primary}>
-          {dict.home.myPlotsCta}
-        </Link>
-      </Card>
-    );
-  }
+  if (!ready || !user || !canReview) return <Spinner label={dict.common.loading} />;
 
   // The menu beside the page picks the section; it lives in the URL (?tab=team).
   const tab = currentTab(search.get("tab"), tabsFor(isSuperAdmin));

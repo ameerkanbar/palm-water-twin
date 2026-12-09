@@ -107,6 +107,8 @@ export const en = {
       sarab: { title: "Qasr Al Sarab", body: "A desert resort among the dunes south of the oasis, built in the style of an old Arabian fort." },
       road: { title: "The Empty Quarter", body: "South of Liwa begins the Rub' al Khali, the largest sand desert on Earth. The farms of Liwa are its northern shore." },
     },
+    mapTitle: "Choose your plot on the map",
+    mapLead: "Tap a plot to see its size, its palms and whether it is free. To request it, log in and pick it from your control panel.",
     ctaTitle: "Start with your own plot",
     ctaBody: "Find it on the map, send the request, and from the next morning you'll know how much to give it.",
   },
@@ -124,7 +126,7 @@ export const en = {
     haveAccount: "I have an account",
     newHere: "I am new here",
     checkEmail: "Account created. Open the email we sent to confirm it, then log in.",
-    browseWithout: "Back to the map",
+    browseWithout: "Browse the map without an account",
     demoTitle: "Try the system with a ready account",
     demoLead: "One tap signs you in. Use them to see what each kind of account can do.",
     demo: {
@@ -150,6 +152,7 @@ export const en = {
     area: "{area} ha",
     request: "Request this plot",
     loginToRequest: "Log in to request this plot",
+    requestInPanel: "Request it from your control panel",
     pendingNote: "Someone has asked for this plot. The team is checking the request.",
     takenNote: "This plot belongs to someone.",
     yoursNote: "This plot is yours.",
@@ -395,7 +398,6 @@ export const en = {
   },
   dashboard: {
     title: "Control panel",
-    teamOnly: "This area is for the team only. Your account has no team role.",
     signedInAs: "Signed in as {email}",
     roles: {
       super_admin: "Super admin",
@@ -413,6 +415,9 @@ export const en = {
     },
     menu: "Control panel menu",
     site: "Website",
+    groupTeam: "Management",
+    groupFarm: "My farm",
+    pickPlot: "Choose a plot",
     home: {
       today: "{date}",
       confirmed: "Confirmed plots",
