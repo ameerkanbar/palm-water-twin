@@ -69,7 +69,7 @@ export const en = {
       "Most farms water by habit: the same amount every day, all year, on every side of the farm. In winter that is often more than twice what the palms can take up. The extra water is lost to the sand and carries salt to the roots.",
     ],
     ideaTitle: "Our idea: water by measurement, not by habit",
-    ideaLead: "Two free sources, read for each plot, and your own numbers. Nothing to install.",
+    ideaLead: "Satellite images and weather data, read for each plot, and your own numbers. Nothing to install.",
     idea: [
       { title: "Open-Meteo: today's weather", body: "Heat, wind, sun and dry air set how much water leaves the land each day (FAO-56). From it comes the amount for the whole plot, today and for the week ahead." },
       { title: "Sentinel-2: the plot from space", body: "The European satellite photographs every plot every few days. Its moisture reading shows which side of the plot is drier or wetter than the rest." },
