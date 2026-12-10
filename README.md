@@ -25,12 +25,24 @@ The zone is split into numbered plots on a satellite map, right on the home page
 | Map layers: a close-up image where single palms show, Sentinel-2 2025, and the newest Sentinel-2 greenness or moisture | Works |
 | Count the palms on any plot or green area, from the close-up image, in the browser | Works; the close-up's licence is to be confirmed before release |
 | Farms seen from space: every green area in Al Dhafra's farming belt with its size, greenness and moisture (`npm run farms`) | A data file only; the zone map shows just the zone's own plots |
-| Land requests: an owner whose land is not on the map draws it and sends their documents; a super admin corrects the outline (moving corners on the map, or typing the exact corners from the site plan in UTM or degrees), then adds it to a zone as their plot, or turns it down with a reason | Works |
+| Water saved so far, live on the home page: only totals, from every Done a worker presses | Works |
+| Land requests: an owner whose land is not on the map draws it and sends their documents; a super admin corrects the outline (moving corners on the map, or typing the exact corners from the site plan in UTM or degrees), then adds it to a zone as their plot, or turns it down with a reason. The palms on the new plot are counted when it is added, so its water starts the next morning | Works |
 | Admins: check requests and open documents, confirm or turn down with a reason | Works |
 | Super admins: everything above, plus revoking, all plots with their owners, drawing and numbering plots, new zones, the team and the daily job | Works |
 | My plots, plot details, Today with the Done button, alerts, workers, water saved | Works |
 | Daily job: weather (ET0), Sentinel-2 readings, litres per palm per day, alerts | Works, with first alert rules to tune on the pilot farm |
-| Sending the weekly plan | A ready WhatsApp message from the plot page |
+| Sending the plan to the workers | A ready WhatsApp message: the week from the plot page, and today's amount from Today in English, Arabic or Urdu |
+| Languages | English, Arabic and Urdu (for the farm workers, many of whom come from South Asia) |
+
+### Screenshots
+
+The plot owner's view, with the sample data on plot LW2-005.
+
+![Home page: the water saved so far by the farms using the app, above the zone map](docs/screenshots/home-impact-map.jpg)
+
+![A plot's watering plan: each section's litres for the day, orange drier and blue wetter than the rest of the plot](docs/screenshots/plot-watering-plan.jpg)
+
+![Today in Urdu, with the Done button and a ready WhatsApp message for the worker](docs/screenshots/today-urdu-whatsapp.jpg)
 
 ## How it works
 
