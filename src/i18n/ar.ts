@@ -15,6 +15,7 @@ export const ar: Dictionary = {
     logout: "تسجيل الخروج",
     switchTo: "English",
     languageName: "العربية",
+    language: "اللغة",
     menu: "القائمة",
   },
   common: {

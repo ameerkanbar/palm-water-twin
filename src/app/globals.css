@@ -22,6 +22,12 @@ html[lang="ar"] body {
     system-ui, sans-serif;
 }
 
+html[lang="ur"] body {
+  font-family: var(--font-noto-urdu), var(--font-geist-sans), ui-sans-serif,
+    system-ui, sans-serif;
+  line-height: 1.7;
+}
+
 /* Plot numbers on the maps. Clicks pass through to the plot underneath. */
 .plot-number {
   pointer-events: none;

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
 import { useAuth } from "./auth/AuthProvider";
+import { LanguageSelect } from "./LanguageSelect";
 
 export function HeaderNav({ lang, nav }: { lang: Locale; nav: Dictionary["nav"] }) {
   const pathname = usePathname();
@@ -26,10 +27,7 @@ export function HeaderNav({ lang, nav }: { lang: Locale; nav: Dictionary["nav"] 
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const other: Locale = lang === "en" ? "ar" : "en";
-  const rest = pathname.replace(/^\/(en|ar)(?=\/|$)/, "");
   const query = search.toString();
-  const switchHref = `/${other}${rest}${query ? `?${query}` : ""}`;
 
   // The map is a section of the home page; everything an account does is in its control panel.
   const links = [
@@ -65,14 +63,13 @@ export function HeaderNav({ lang, nav }: { lang: Locale; nav: Dictionary["nav"] 
         ))}
         <li>{account}</li>
       </ul>
-      <Link
-        href={switchHref}
-        hrefLang={other}
-        lang={other}
-        className="rounded-full border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-100"
-      >
-        {nav.switchTo}
-      </Link>
+      <LanguageSelect
+        lang={lang}
+        label={nav.language}
+        pathname={pathname}
+        query={query}
+        className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-stone-700 hover:bg-stone-100"
+      />
       <button
         type="button"
         className="rounded-md border border-stone-300 px-3 py-1.5 text-stone-700 md:hidden"

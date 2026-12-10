@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Geist, IBM_Plex_Sans_Arabic, Noto_Sans_Arabic } from "next/font/google";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { getDictionary, hasLocale, isRtl, locales } from "@/i18n/dictionaries";
 import "../globals.css";
@@ -13,6 +13,15 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   variable: "--font-plex-arabic",
   subsets: ["arabic"],
   weight: ["400", "500", "600"],
+});
+
+// Urdu has letters of its own (ٹ ڈ ڑ ں ے) that Noto Sans Arabic draws.
+// Only Urdu pages use it, so it is not preloaded.
+const notoUrdu = Noto_Sans_Arabic({
+  variable: "--font-noto-urdu",
+  subsets: ["arabic"],
+  weight: ["400", "500", "600"],
+  preload: false,
 });
 
 export function generateStaticParams() {
@@ -40,7 +49,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={isRtl(locale) ? "rtl" : "ltr"}
-      className={`${geistSans.variable} ${plexArabic.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${plexArabic.variable} ${notoUrdu.variable} h-full antialiased`}
     >
       {/* Browser extensions add attributes to <body> (such as location="localhost")
           before React loads. This only ignores attribute differences on this tag;

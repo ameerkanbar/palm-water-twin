@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useState } from "react";
 import useSWR from "swr";
-import type { Dictionary, Locale } from "@/i18n/dictionaries";
+import { zoneName, type Dictionary, type Locale } from "@/i18n/dictionaries";
 import { fetchZonePlots, fetchZones } from "@/lib/data";
 import { explain } from "@/lib/errors";
 import { fill, formatNumber } from "@/lib/format";
@@ -76,7 +76,7 @@ export function ZonePanel({ lang, dict }: { lang: Locale; dict: Dictionary }) {
           <select value={zone?.id ?? ""} onChange={(event) => setZoneId(event.target.value)} className={inputClass}>
             {(zones.data ?? []).map((item) => (
               <option key={item.id} value={item.id}>
-                {item.code} · {lang === "ar" ? item.name_ar : item.name_en}
+                {item.code} · {zoneName(item, lang)}
               </option>
             ))}
           </select>

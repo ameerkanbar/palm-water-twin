@@ -14,6 +14,7 @@ export const en = {
     logout: "Log out",
     switchTo: "العربية",
     languageName: "English",
+    language: "Language",
     menu: "Menu",
   },
   common: {

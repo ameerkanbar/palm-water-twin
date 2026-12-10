@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import useSWR from "swr";
-import type { Dictionary, Locale } from "@/i18n/dictionaries";
+import { zoneName, type Dictionary, type Locale } from "@/i18n/dictionaries";
 import { countPalms, CountError } from "@/lib/closeupCount";
 import { fetchMyPlots, fetchMyRequests, fetchZonePlots, fetchZones } from "@/lib/data";
 import { explain } from "@/lib/errors";
@@ -186,7 +186,7 @@ export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dicti
   }
 
   const loadError = zones.error ?? plots.error;
-  const zoneName = zone ? (lang === "ar" ? zone.name_ar : zone.name_en) : "";
+  const zoneTitle = zone ? zoneName(zone, lang) : "";
   const loginHref = selected
     ? `/${lang}/login?next=${encodeURIComponent(`/${lang}/map?plot=${selected.number}${zone ? `&zone=${zone.code}` : ""}`)}&code=${selected.code}`
     : `/${lang}/login`;
@@ -271,7 +271,7 @@ export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dicti
         className={`w-full space-y-4 border-stone-200 bg-white p-4 ${variant === "section" ? "md:w-96 md:overflow-y-auto md:border-s" : "lg:w-96 lg:overflow-y-auto lg:border-s"}`}
       >
         <div>
-          <Heading className="text-xl font-semibold text-stone-900">{zoneName || t.title}</Heading>
+          <Heading className="text-xl font-semibold text-stone-900">{zoneTitle || t.title}</Heading>
           <p className="mt-1 text-sm text-stone-600">{t.help}</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-700">

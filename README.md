@@ -34,7 +34,7 @@ The zone is split into numbered plots on a satellite map, right on the home page
 
 ## How it works
 
-- **App** (`src/`): Next.js 16, English at `/en` and Arabic at `/ar`. MapLibre GL draws the plots over Sentinel-2 imagery; Terra Draw draws new plots in the control panel. Data is read with SWR.
+- **App** (`src/`): Next.js 16, English at `/en`, Arabic at `/ar` and Urdu at `/ur` (for the farm workers, many of whom come from South Asia; the Urdu text still needs a check by a native reader). MapLibre GL draws the plots over Sentinel-2 imagery; Terra Draw draws new plots in the control panel. Data is read with SWR.
 - **Database** (`supabase/migrations/`): Supabase Postgres with PostGIS. Every table has Row Level Security:
   - visitors see plot shapes, numbers and colours, never who owns a plot;
   - owners see only their own requests, plots and water data;

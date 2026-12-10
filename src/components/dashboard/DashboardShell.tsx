@@ -8,6 +8,7 @@ import type { Dictionary, Locale } from "@/i18n/dictionaries";
 import { fetchLandRequests, fetchOverview, fetchRequests, fetchTeam } from "@/lib/data";
 import { formatNumber } from "@/lib/format";
 import { useAuth } from "../auth/AuthProvider";
+import { LanguageSelect } from "../LanguageSelect";
 import { PalmIcon } from "../PalmIcon";
 import { currentTab, tabsFor, type Tab } from "./tabs";
 
@@ -87,9 +88,7 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
       ]
     : [];
 
-  const other: Locale = lang === "en" ? "ar" : "en";
   const query = search.toString();
-  const switchHref = `/${other}${pathname.replace(/^\/(en|ar)(?=\/|$)/, "")}${query ? `?${query}` : ""}`;
   const item = (active: boolean) =>
     `flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] ${active ? "bg-emerald-800 font-semibold text-white" : "text-emerald-100 hover:bg-emerald-900"}`;
   const group = "hidden px-3 pt-2 pb-1 text-xs font-medium text-emerald-300/80 lg:block";
@@ -106,9 +105,13 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
           <span className="truncate">{dict.meta.title}</span>
         </Link>
         <div className="flex shrink-0 items-center gap-2 text-sm lg:hidden">
-          <Link href={switchHref} hrefLang={other} lang={other} className="rounded-full border border-emerald-700 px-3 py-1">
-            {dict.nav.switchTo}
-          </Link>
+          <LanguageSelect
+            lang={lang}
+            label={dict.nav.language}
+            pathname={pathname}
+            query={query}
+            className="rounded-full border border-emerald-700 bg-emerald-950 px-2 py-1"
+          />
           {user && (
             <button type="button" onClick={logOut} className="rounded-full border border-emerald-700 px-3 py-1">
               {dict.nav.logout}
@@ -162,9 +165,13 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
             </div>
           </div>
           <div className="mt-3 flex gap-2 text-xs">
-            <Link href={switchHref} hrefLang={other} lang={other} className="flex-1 rounded-md border border-emerald-700 py-1.5 text-center hover:bg-emerald-800">
-              {dict.nav.switchTo}
-            </Link>
+            <LanguageSelect
+              lang={lang}
+              label={dict.nav.language}
+              pathname={pathname}
+              query={query}
+              className="flex-1 rounded-md border border-emerald-700 bg-emerald-950 px-2 py-1.5 text-center hover:bg-emerald-800"
+            />
             <button type="button" onClick={logOut} className="flex-1 rounded-md border border-emerald-700 py-1.5 hover:bg-emerald-800">
               {dict.nav.logout}
             </button>

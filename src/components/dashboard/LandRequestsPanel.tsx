@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import useSWR from "swr";
-import type { Dictionary, Locale } from "@/i18n/dictionaries";
+import { zoneName, type Dictionary, type Locale } from "@/i18n/dictionaries";
 import { countPalms } from "@/lib/closeupCount";
 import { fetchLandRequests, fetchZonePlots, fetchZones } from "@/lib/data";
 import { openDocument } from "@/lib/documents";
@@ -275,7 +275,7 @@ function LandRequestCard({
             <select value={zone} onChange={(event) => setZoneId(event.target.value)} className="rounded-lg border border-stone-300 bg-white px-3 py-2">
               {zones.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.code} · {lang === "ar" ? item.name_ar : item.name_en}
+                  {item.code} · {zoneName(item, lang)}
                 </option>
               ))}
             </select>

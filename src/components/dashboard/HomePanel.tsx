@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import useSWR from "swr";
-import type { Dictionary, Locale } from "@/i18n/dictionaries";
+import { zoneName, type Dictionary, type Locale } from "@/i18n/dictionaries";
 import { fetchDashboardSummary, fetchJobStatus, fetchOverview, fetchRequests, fetchZones, type Et0Day } from "@/lib/data";
 import { explain } from "@/lib/errors";
 import { addDays, fill, formatDate, formatNumber, hectares, uaeToday } from "@/lib/format";
@@ -168,7 +168,7 @@ export function HomePanel({ lang, dict }: { lang: Locale; dict: Dictionary }) {
                   <li key={zone.id}>
                     <div className="flex justify-between gap-2">
                       <span>
-                        <bdi className="font-semibold">{zone.code}</bdi> · {lang === "ar" ? zone.name_ar : zone.name_en}
+                        <bdi className="font-semibold">{zone.code}</bdi> · {zoneName(zone, lang)}
                       </span>
                       <span className="tabular-nums text-stone-500">
                         {n(taken)} / {n(inZone.length)}
