@@ -18,6 +18,9 @@ export const ur: Dictionary = {
     switchTo: "English",
     languageName: "اردو",
     language: "زبان",
+    soundOn: "الرٹ کی آواز: آن",
+    soundOff: "الرٹ کی آواز: بند",
+    newAlerts: "{count} نئے الرٹس",
     menu: "مینو",
   },
   common: {

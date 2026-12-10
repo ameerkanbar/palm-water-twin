@@ -16,6 +16,9 @@ export const ar: Dictionary = {
     switchTo: "English",
     languageName: "العربية",
     language: "اللغة",
+    soundOn: "صوت التنبيهات: يعمل",
+    soundOff: "صوت التنبيهات: مطفأ",
+    newAlerts: "{count} تنبيهات جديدة",
     menu: "القائمة",
   },
   common: {

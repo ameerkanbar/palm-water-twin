@@ -15,6 +15,9 @@ export const en = {
     switchTo: "العربية",
     languageName: "English",
     language: "Language",
+    soundOn: "Alert sound: on",
+    soundOff: "Alert sound: off",
+    newAlerts: "{count} new alerts",
     menu: "Menu",
   },
   common: {

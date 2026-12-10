@@ -6,8 +6,9 @@ import { Suspense, type ReactNode } from "react";
 import useSWR from "swr";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
 import { fetchLandRequests, fetchOverview, fetchRequests, fetchTeam } from "@/lib/data";
-import { formatNumber } from "@/lib/format";
+import { fill, formatNumber } from "@/lib/format";
 import { useAuth } from "../auth/AuthProvider";
+import { useAlertSound, useNewAlerts } from "../farm/AlertBell";
 import { LanguageSelect } from "../LanguageSelect";
 import { PalmIcon } from "../PalmIcon";
 import { currentTab, tabsFor, type Tab } from "./tabs";
@@ -70,6 +71,15 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
   const overview = useSWR(isSuperAdmin ? "overview" : null, fetchOverview);
   const team = useSWR(isSuperAdmin ? "team" : null, fetchTeam);
   const land = useSWR(isSuperAdmin ? ["land-requests", true] : null, ([, onlyPending]) => fetchLandRequests(onlyPending));
+  const newAlerts = useNewAlerts();
+  const [soundOn, setSoundOn] = useAlertSound();
+  const soundLabel = soundOn ? dict.nav.soundOn : dict.nav.soundOff;
+  const bell = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0" aria-hidden>
+      <path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4" />
+      {!soundOn && <path d="M3 3l18 18" />}
+    </svg>
+  );
   const counts: Partial<Record<Tab, number | undefined>> = {
     requests: pending.data?.length,
     land: land.data?.length,
@@ -113,6 +123,18 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
             className="rounded-full border border-emerald-700 bg-emerald-950 px-2 py-1"
           />
           {user && (
+            <button
+              type="button"
+              onClick={() => setSoundOn(!soundOn)}
+              aria-pressed={soundOn}
+              aria-label={soundLabel}
+              title={soundLabel}
+              className="rounded-full border border-emerald-700 p-1.5"
+            >
+              {bell}
+            </button>
+          )}
+          {user && (
             <button type="button" onClick={logOut} className="rounded-full border border-emerald-700 px-3 py-1">
               {dict.nav.logout}
             </button>
@@ -144,6 +166,14 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
           <Link key={link.page} href={link.href} aria-current={link.active ? "page" : undefined} className={item(link.active)}>
             <Icon name={link.page} />
             {link.label}
+            {link.page === "alerts" && newAlerts > 0 && (
+              <span
+                className="ms-auto rounded-full bg-amber-400 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-950"
+                aria-label={fill(dict.nav.newAlerts, { count: formatNumber(newAlerts, lang) })}
+              >
+                {formatNumber(newAlerts, lang)}
+              </span>
+            )}
           </Link>
         ))}
         {ready && <div className="mx-1 hidden border-t border-emerald-800/70 lg:my-3 lg:block" />}
@@ -164,7 +194,16 @@ function Menu({ lang, dict }: { lang: Locale; dict: Dictionary }) {
               {teamRole && teamRole !== "job" && <p className="text-xs text-emerald-300">{t.roles[teamRole]}</p>}
             </div>
           </div>
-          <div className="mt-3 flex gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => setSoundOn(!soundOn)}
+            aria-pressed={soundOn}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-emerald-700 py-1.5 text-xs hover:bg-emerald-800"
+          >
+            {bell}
+            {soundLabel}
+          </button>
+          <div className="mt-2 flex gap-2 text-xs">
             <LanguageSelect
               lang={lang}
               label={dict.nav.language}
