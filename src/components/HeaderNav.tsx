@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
 import { useAuth } from "./auth/AuthProvider";
+import { LanguageSelect } from "./LanguageSelect";
 
 export function HeaderNav({ lang, nav }: { lang: Locale; nav: Dictionary["nav"] }) {
   const pathname = usePathname();
@@ -26,29 +27,19 @@ export function HeaderNav({ lang, nav }: { lang: Locale; nav: Dictionary["nav"] 
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const other: Locale = lang === "en" ? "ar" : "en";
-  const rest = pathname.replace(/^\/(en|ar)(?=\/|$)/, "");
   const query = search.toString();
-  const switchHref = `/${other}${rest}${query ? `?${query}` : ""}`;
 
+  // The map is a section of the home page; everything an account does is in its control panel.
   const links = [
-    { href: `/${lang}/map`, label: nav.map },
-    ...(user
-      ? [
-          { href: `/${lang}/my`, label: nav.myPlots },
-          { href: `/${lang}/today`, label: nav.today },
-          { href: `/${lang}/alerts`, label: nav.alerts },
-        ]
-      : []),
-    // Only admins and super admins see the control panel.
-    ...(canReview ? [{ href: `/${lang}/dashboard`, label: nav.dashboard }] : []),
+    { href: `/${lang}#map`, label: nav.map },
+    ...(user ? [{ href: `/${lang}/${canReview ? "dashboard" : "my"}`, label: nav.dashboard }] : []),
   ];
   const linkClass = (href: string) =>
     `block rounded-md px-3 py-2 ${pathname === href ? "bg-emerald-50 font-semibold text-emerald-900" : "text-stone-700 hover:bg-stone-100"}`;
 
   const logOut = async () => {
     await signOut();
-    router.push(`/${lang}/map`);
+    router.push(`/${lang}`);
   };
   const account = !ready ? null : user ? (
     <button type="button" onClick={logOut} className="block w-full rounded-md px-3 py-2 text-start text-stone-700 hover:bg-stone-100">
@@ -72,14 +63,13 @@ export function HeaderNav({ lang, nav }: { lang: Locale; nav: Dictionary["nav"] 
         ))}
         <li>{account}</li>
       </ul>
-      <Link
-        href={switchHref}
-        hrefLang={other}
-        lang={other}
-        className="rounded-full border border-stone-300 px-3 py-1.5 text-stone-700 hover:bg-stone-100"
-      >
-        {nav.switchTo}
-      </Link>
+      <LanguageSelect
+        lang={lang}
+        label={nav.language}
+        pathname={pathname}
+        query={query}
+        className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-stone-700 hover:bg-stone-100"
+      />
       <button
         type="button"
         className="rounded-md border border-stone-300 px-3 py-1.5 text-stone-700 md:hidden"

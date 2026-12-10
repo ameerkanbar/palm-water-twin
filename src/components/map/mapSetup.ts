@@ -8,7 +8,6 @@ import {
   setWorkerUrl,
   type LngLatBoundsLike,
 } from "maplibre-gl";
-import { moistureColours } from "@/lib/farms";
 import { closeup, imagery } from "@/lib/imagery";
 import type { MapPlot, Polygon } from "@/lib/types";
 import { plotColours } from "../ui";
@@ -21,8 +20,6 @@ export const LIWA_CENTER: [number, number] = [53.78, 23.12];
 
 export type Background = "closeup" | "sentinel";
 
-// Al Dhafra's inland farming belt: Ghayathi, Madinat Zayed and Liwa.
-export const AL_DHAFRA_BOUNDS: LngLatBoundsLike = [[52.4, 22.6], [55.0, 23.95]];
 
 export function createSatelliteMap(container: HTMLElement, background: Background = "closeup") {
   const map = new MapLibreMap({
@@ -66,7 +63,7 @@ export function setBackground(map: MapLibreMap, background: Background) {
   map.setLayoutProperty("base-closeup", "visibility", background === "closeup" ? "visible" : "none");
 }
 
-/** The live Sentinel-2 layer sits on the background, under farms and plots. */
+/** The live Sentinel-2 layer sits on the background, under the plots. */
 export function setOverlay(map: MapLibreMap, tiles: string | null) {
   if (map.getLayer("overlay")) map.removeLayer("overlay");
   if (map.getSource("overlay")) map.removeSource("overlay");
@@ -82,27 +79,6 @@ export function setOverlay(map: MapLibreMap, tiles: string | null) {
   });
   const above = map.getStyle().layers.find((layer) => !layer.id.startsWith("base-"))?.id;
   map.addLayer({ id: "overlay", type: "raster", source: "overlay", paint: { "raster-opacity": 0.78 } }, above);
-}
-
-const moistureColour = [
-  "case",
-  ["<", ["coalesce", ["get", "drierThan"], 50], 25], moistureColours.drier,
-  [">", ["coalesce", ["get", "drierThan"], 50], 75], moistureColours.wetter,
-  moistureColours.usual,
-] as const;
-
-/** Green areas seen from space, coloured by how dry they are next to the area's other farms. */
-export function addFarmLayers(map: MapLibreMap) {
-  map.addSource("farms", { type: "geojson", data: { type: "FeatureCollection", features: [] }, promoteId: "id" });
-  map.addLayer({ id: "farms-fill", type: "fill", source: "farms", paint: { "fill-color": moistureColour as never, "fill-opacity": 0.28 } });
-  map.addLayer({ id: "farms-line", type: "line", source: "farms", paint: { "line-color": moistureColour as never, "line-width": 1.2 } });
-  map.addLayer({
-    id: "farms-selected",
-    type: "line",
-    source: "farms",
-    filter: ["==", ["get", "id"], ""],
-    paint: { "line-color": "#ffffff", "line-width": 3 },
-  });
 }
 
 /** One ring on each counted palm crown. */
@@ -149,6 +125,20 @@ export function centroid(polygon: Polygon): [number, number] {
   }
   if (Math.abs(area) < 1e-12) return [ring[0][0], ring[0][1]];
   return [x / (3 * area), y / (3 * area)];
+}
+
+/** Area of a small outline in square metres, on a flat projection around it (fine for farm-sized land). */
+export function areaM2(polygon: Polygon): number {
+  const ring = polygon.coordinates[0] ?? [];
+  if (ring.length < 4) return 0;
+  const lat0 = (ring.reduce((sum, [, lat]) => sum + lat, 0) / ring.length) * (Math.PI / 180);
+  const x = (lon: number) => lon * 111320 * Math.cos(lat0);
+  const y = (lat: number) => lat * 110540;
+  let twice = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    twice += x(ring[i][0]) * y(ring[i + 1][1]) - x(ring[i + 1][0]) * y(ring[i][1]);
+  }
+  return Math.abs(twice) / 2;
 }
 
 export function boundsOf(polygons: Polygon[]): LngLatBoundsLike | null {

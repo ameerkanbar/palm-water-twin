@@ -4,26 +4,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { explain } from "@/lib/errors";
 import { fill } from "@/lib/format";
-import { DOCUMENT_TYPES, DOCUMENTS_BUCKET, MAX_DOCUMENT_BYTES, supabase } from "@/lib/supabase";
+import { documentType, removeDocument, uploadDocument } from "@/lib/documents";
+import { MAX_DOCUMENT_BYTES, supabase } from "@/lib/supabase";
 import type { MapPlot } from "@/lib/types";
 import { buttonClass, inputClass, Notice } from "../ui";
-
-const EXTENSIONS: Record<string, string> = {
-  "application/pdf": "pdf",
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/heic": "heic",
-  "image/heif": "heif",
-};
-
-/** Some phones send HEIC photos without a type, so fall back to the name. */
-function documentType(file: File) {
-  if (DOCUMENT_TYPES.includes(file.type)) return file.type;
-  const ext = file.name.split(".").pop()?.toLowerCase();
-  const byExt: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif" };
-  return ext ? byExt[ext] ?? null : null;
-}
 
 export function RequestDialog({
   plot,
@@ -67,11 +51,9 @@ export function RequestDialog({
     if (!fullName.trim() || !registry.trim() || !file || !type) return setError(t.missing);
     setError(null);
 
-    const path = `${userId}/${crypto.randomUUID()}.${EXTENSIONS[type]}`;
     try {
       setStep("uploading");
-      const upload = await supabase.storage.from(DOCUMENTS_BUCKET).upload(path, file, { contentType: type, upsert: false });
-      if (upload.error) throw upload.error;
+      const path = await uploadDocument(userId, file, type);
 
       setStep("saving");
       const insert = await supabase.from("plot_requests").insert({
@@ -82,7 +64,7 @@ export function RequestDialog({
       });
       if (insert.error) {
         // Do not keep a document for a request that was not saved.
-        await supabase.storage.from(DOCUMENTS_BUCKET).remove([path]);
+        await removeDocument(path);
         throw insert.error;
       }
       await supabase.from("profiles").update({ full_name: fullName.trim() }).eq("id", userId);

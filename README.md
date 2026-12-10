@@ -14,26 +14,39 @@ Many Liwa date farms water by habit, not by need.
 
 ## What we are building
 
-The zone is split into numbered plots on a satellite map. Anyone can browse it. A plot owner logs in, taps their plot and sends their name, the plot number in the registry and an ownership document. The plot turns **yellow** while the team checks the request, then **grey** once it is confirmed, and it joins the owner's account. From then on the owner and their workers get a daily amount of water per palm from the weather, satellite readings of the plot, alerts, and a Done button. Nothing has to be installed on the farm.
+The zone is split into numbered plots on a satellite map, right on the home page. Anyone can browse it. A plot owner logs in, taps their plot and sends their name, the plot number in the registry and an ownership document. The plot turns **yellow** while the team checks the request, then **grey** once it is confirmed, and it joins the owner's account. From then on the owner and their workers get a daily amount of water per palm from the weather, satellite readings of the plot, alerts, and a Done button. An owner whose land is not on the map yet draws it and sends the same details; the team checks the outline against the site plan and adds it as their plot. Nothing has to be installed on the farm.
 
 | Part | Status |
 | --- | --- |
 | Zone map with numbered plots (white available, yellow under review, grey taken) | Works |
 | Log in and create an account (email and password) | Works |
 | Plot request: name, registry number and ownership document in a private store | Works |
-| One sign-in page for everyone; the role decides where it opens (control panel at `/dashboard` for the team) | Works |
+| One sign-in page and one control panel for everyone; the role decides which pages it shows | Works |
 | Map layers: a close-up image where single palms show, Sentinel-2 2025, and the newest Sentinel-2 greenness or moisture | Works |
 | Count the palms on any plot or green area, from the close-up image, in the browser | Works; the close-up's licence is to be confirmed before release |
-| Farms seen from space: every green area in Al Dhafra's farming belt with its size, greenness and moisture (`npm run farms`) | Works; touching farms join into one area |
+| Farms seen from space: every green area in Al Dhafra's farming belt with its size, greenness and moisture (`npm run farms`) | A data file only; the zone map shows just the zone's own plots |
+| Water saved so far, live on the home page: only totals, from every Done a worker presses | Works |
+| Land requests: an owner whose land is not on the map draws it and sends their documents; a super admin corrects the outline (moving corners on the map, or typing the exact corners from the site plan in UTM or degrees), then adds it to a zone as their plot, or turns it down with a reason. The palms on the new plot are counted when it is added, so its water starts the next morning | Works |
 | Admins: check requests and open documents, confirm or turn down with a reason | Works |
 | Super admins: everything above, plus revoking, all plots with their owners, drawing and numbering plots, new zones, the team and the daily job | Works |
 | My plots, plot details, Today with the Done button, alerts, workers, water saved | Works |
 | Daily job: weather (ET0), Sentinel-2 readings, litres per palm per day, alerts | Works, with first alert rules to tune on the pilot farm |
-| Sending the weekly plan | A ready WhatsApp message from the plot page |
+| Sending the plan to the workers | A ready WhatsApp message: the week from the plot page, and today's amount from Today in English, Arabic or Urdu |
+| Languages | English, Arabic and Urdu (for the farm workers, many of whom come from South Asia) |
+
+### Screenshots
+
+The plot owner's view, with the sample data on plot LW2-005.
+
+![Home page: the water saved so far by the farms using the app, above the zone map](docs/screenshots/home-impact-map.jpg)
+
+![A plot's watering plan: each section's litres for the day, orange drier and blue wetter than the rest of the plot](docs/screenshots/plot-watering-plan.jpg)
+
+![Today in Urdu, with the Done button and a ready WhatsApp message for the worker](docs/screenshots/today-urdu-whatsapp.jpg)
 
 ## How it works
 
-- **App** (`src/`): Next.js 16, English at `/en` and Arabic at `/ar`. MapLibre GL draws the plots over Sentinel-2 imagery; Terra Draw draws new plots in the control panel. Data is read with SWR.
+- **App** (`src/`): Next.js 16, English at `/en`, Arabic at `/ar` and Urdu at `/ur` (for the farm workers, many of whom come from South Asia; the Urdu text still needs a check by a native reader). MapLibre GL draws the plots over Sentinel-2 imagery; Terra Draw draws new plots in the control panel. Data is read with SWR.
 - **Database** (`supabase/migrations/`): Supabase Postgres with PostGIS. Every table has Row Level Security:
   - visitors see plot shapes, numbers and colours, never who owns a plot;
   - owners see only their own requests, plots and water data;
@@ -52,13 +65,15 @@ The zone is split into numbered plots on a satellite map. Anyone can browse it. 
 
 ## Roles and the control panel
 
-Everyone signs in on the same page (`/en/login`, `/ar/login`), and the account's role decides where it opens: admins and super admins land in the control panel (`/en/dashboard`, `/ar/dashboard`), everyone else on their plots. Only admins and super admins see the control panel in the menu. The roles are checked in the database, not only in the screens:
+Everyone signs in on the same page (`/en/login`, `/ar/login`) and works in the same control panel, with a side menu. The account's role decides which pages the menu shows and where it opens: admins and super admins land on the team pages (`/en/dashboard`, `/ar/dashboard`), everyone else on their plots (`/en/my`). A user who opens a team page's address is sent to their plots. The roles are checked in the database, not only in the screens:
 
 | Role | Sees and does |
 | --- | --- |
-| User (no team role) | Their own plots, requests, alerts and watering log. If they open the control panel's address, it tells them it is for the team only. |
-| Admin | Plot requests with their documents: confirm, or turn down with a reason. Nothing else. |
-| Super admin | Everything: requests and revoking, all plots with owners and water data, drawing, numbering and removing plots, new zones, the team (add, change role, remove) and the daily job. There is always at least one super admin. |
+| User (no team role) | **My farm**: their plots and requests, Today with the Done button, alerts, Choose a plot (the zone map, to request a plot) and Add my land (draw land that is not on the map yet). |
+| Admin | My farm, plus **Plot requests** with their documents: confirm, or turn down with a reason. Nothing else. |
+| Super admin | Everything: plot requests and revoking, land requests (correct the outline on the map or from the site plan's coordinates, then add it to a zone as the owner's plot), the overview, all plots with owners and water data, drawing, numbering and removing plots, new zones, the team (add, change role, remove) and the daily job. There is always at least one super admin. |
+
+Logging out ends the session on this device only.
 
 A new team member first creates an account on the website; a super admin then adds their email in **Team**.
 
@@ -79,6 +94,12 @@ python3 job/run_daily.py --demo
 python3 -m unittest discover -s job
 ```
 
+Check the database rules (Row Level Security, the request and land functions) on a local Postgres with PostGIS in memory; nothing touches the real project:
+
+```bash
+npm run test:db
+```
+
 Outline the farms of Al Dhafra again from the newest images (about 10 minutes, 3,700 tile requests), and run the palm-counting and outline tests:
 
 ```bash
@@ -89,7 +110,7 @@ npm run test:sat
 ## Connect Supabase
 
 1. Create a Supabase project.
-2. Run the files in `supabase/migrations/` in order (SQL editor or `supabase db push`). `supabase/seed.sql` adds a sample zone of 24 plots for trying the app; they are not real farm boundaries.
+2. Run the files in `supabase/migrations/` in order (SQL editor or `supabase db push`). Then run `supabase/zones/liwa-farms.sql`, the zone of 26 Liwa plots; the team adds more plots in the control panel.
 3. In **Authentication → Sign In / Providers → Email**, keep sign-ups on. Either turn off **Confirm email**, or set up custom SMTP so confirmation emails reach every owner (the built-in email service only sends to the project's team).
 4. Make the first super admin: after they create an account, insert their user id into `team_members` with the role `super_admin`. They add everyone else from the control panel.
 5. Create the daily job's account the same way, with the role `job`.

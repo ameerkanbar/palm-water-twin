@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import useSWR from "swr";
-import type { Dictionary, Locale } from "@/i18n/dictionaries";
+import { isRtl, type Dictionary, type Locale } from "@/i18n/dictionaries";
 import { countPalms, CountError, type PalmCount } from "@/lib/closeupCount";
 import { fetchPeople, fetchReadings } from "@/lib/data";
 import { explain } from "@/lib/errors";
@@ -280,7 +280,7 @@ export function PlotView({ lang, dict }: { lang: Locale; dict: Dictionary }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Link href={`/${lang}/my`} className="text-sm text-emerald-800 underline">
-            {lang === "ar" ? "→" : "←"} {t.back}
+            {isRtl(lang) ? "→" : "←"} {t.back}
           </Link>
           <h1 className="mt-1 text-2xl font-semibold text-stone-900">{fill(dict.map.plot, { number: plot.number })}</h1>
           <p className="text-sm text-stone-600">

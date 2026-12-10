@@ -5,12 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import useSWR from "swr";
-import type { Dictionary, Locale } from "@/i18n/dictionaries";
+import { zoneName, type Dictionary, type Locale } from "@/i18n/dictionaries";
 import { countPalms, CountError } from "@/lib/closeupCount";
 import { fetchMyPlots, fetchMyRequests, fetchZonePlots, fetchZones } from "@/lib/data";
 import { explain } from "@/lib/errors";
-import { fetchRegionFarms, moistureColours, moistureOf, type RegionFarms } from "@/lib/farms";
-import { fill, formatDate, formatNumber, hectares } from "@/lib/format";
+import { fill, formatNumber, hectares } from "@/lib/format";
 import { latestMosaic, overlayTiles, type Overlay } from "@/lib/sentinel";
 import { supabase } from "@/lib/supabase";
 import type { Polygon } from "@/lib/types";
@@ -18,7 +17,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { RequestDialog } from "../request/RequestDialog";
 import { buttonClass, inputClass, Notice, plotColours, StatusPill, Swatch } from "../ui";
 import { LayerControl, type OverlayStatus } from "./LayerControl";
-import { AL_DHAFRA_BOUNDS, boundsOf, type Background } from "./mapSetup";
+import { boundsOf, type Background } from "./mapSetup";
 import type { MapFocus } from "./ZoneMap";
 
 const ZoneMap = dynamic(() => import("./ZoneMap"), {
@@ -77,7 +76,11 @@ function PalmCount({ lang, t, count, onCount }: { lang: Locale; t: Dictionary["m
   );
 }
 
-export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) {
+/**
+ * The zone's plots on a satellite map. `page` fills the control panel's frame, where a signed-in
+ * owner requests a plot; `section` is the same map inside the home page, where visitors look first.
+ */
+export function ZoneMapView({ lang, dict, variant }: { lang: Locale; dict: Dictionary; variant: "page" | "section" }) {
   const t = dict.map;
   const router = useRouter();
   const pathname = usePathname();
@@ -100,7 +103,6 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
   const plots = useSWR(zone ? ["plots", zone.id] : null, ([, id]) => fetchZonePlots(id));
   const mine = useSWR(user ? ["my-plots", user.id] : null, fetchMyPlots);
   const requests = useSWR(user ? ["my-requests", user.id] : null, ([, id]) => fetchMyRequests(id));
-  const farms = useSWR<RegionFarms>("region-farms", fetchRegionFarms, { revalidateOnFocus: false });
   const mosaic = useSWR(overlay !== "none" ? "sentinel-mosaic" : null, latestMosaic, { revalidateOnFocus: false, shouldRetryOnError: false });
 
   const plotList = useMemo(() => plots.data ?? [], [plots.data]);
@@ -113,9 +115,7 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
 
   const selectedNumber = Number(search.get("plot")) || null;
   const selected = plotList.find((plot) => plot.number === selectedNumber) ?? null;
-  const farmId = search.get("farm");
-  const farm = useMemo(() => farms.data?.features.find((feature) => feature.properties.id === farmId) ?? null, [farms.data, farmId]);
-  const target = selected ? `plot:${selected.id}` : farm ? `farm:${farm.properties.id}` : null;
+  const target = selected ? `plot:${selected.id}` : null;
   const shownCount = count && count.target === target ? count : null;
 
   // A count belongs to what is selected: changing the selection stops it.
@@ -136,21 +136,10 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
     (id: string | null) =>
       go((params) => {
         const plot = plotList.find((item) => item.id === id);
-        params.delete("farm");
         if (plot) params.set("plot", String(plot.number));
         else params.delete("plot");
       }),
     [go, plotList],
-  );
-
-  const selectFarm = useCallback(
-    (id: string | null) =>
-      go((params) => {
-        params.delete("plot");
-        if (id) params.set("farm", id);
-        else params.delete("farm");
-      }),
-    [go],
   );
 
   const startCount = async (key: string, polygon: Polygon) => {
@@ -197,7 +186,7 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
   }
 
   const loadError = zones.error ?? plots.error;
-  const zoneName = zone ? (lang === "ar" ? zone.name_ar : zone.name_en) : "";
+  const zoneTitle = zone ? zoneName(zone, lang) : "";
   const loginHref = selected
     ? `/${lang}/login?next=${encodeURIComponent(`/${lang}/map?plot=${selected.number}${zone ? `&zone=${zone.code}` : ""}`)}&code=${selected.code}`
     : `/${lang}/login`;
@@ -207,7 +196,12 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
     const isMember = memberIds.has(selected.id);
     const isMyRequest = pendingIds.has(selected.id);
     if (selected.status === "available") {
-      action = !ready ? null : user ? (
+      action = !ready ? null : user && variant === "section" ? (
+          // On the website the plot is requested from the control panel.
+          <Link href={`/${lang}/map?plot=${selected.number}${zone ? `&zone=${zone.code}` : ""}`} className={`${buttonClass.primary} w-full`}>
+            {t.requestInPanel}
+          </Link>
+        ) : user ? (
           <button type="button" className={`${buttonClass.primary} w-full`} onClick={() => setRequesting(true)}>
             {t.request}
           </button>
@@ -241,21 +235,22 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
     }
   }
 
-  const farmInfo = farm?.properties;
-  const moisture = farmInfo ? moistureOf(farmInfo) : null;
-  const signed = (value: number) => (value > 0 ? "+" : value < 0 ? "−" : "") + formatNumber(Math.abs(value), lang, 2);
+  const Heading = variant === "section" ? "h3" : "h1";
 
   return (
-    <div className="flex flex-1 flex-col md:h-[calc(100dvh-4rem)] md:flex-row">
-      <div className="relative h-[55dvh] md:h-auto md:flex-1">
+    <div
+      className={
+        variant === "section"
+          ? "flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white md:h-[640px] md:flex-row"
+          : "flex flex-1 flex-col lg:h-dvh lg:flex-row"
+      }
+    >
+      <div className={`relative h-[55dvh] ${variant === "section" ? "md:h-auto md:flex-1" : "lg:h-auto lg:flex-1"}`}>
         <ZoneMap
           plots={plotList}
           mine={mineList}
           selectedId={selected?.id ?? null}
           onSelect={select}
-          farms={farms.data ?? null}
-          selectedFarmId={farm?.properties.id ?? null}
-          onSelectFarm={selectFarm}
           palms={shownCount?.state === "done" ? shownCount.palms : null}
           background={background}
           overlayTiles={tiles}
@@ -272,9 +267,11 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
           status={overlayStatus}
         />
       </div>
-      <aside className="w-full space-y-4 border-stone-200 bg-white p-4 md:w-96 md:overflow-y-auto md:border-s">
+      <aside
+        className={`w-full space-y-4 border-stone-200 bg-white p-4 ${variant === "section" ? "md:w-96 md:overflow-y-auto md:border-s" : "lg:w-96 lg:overflow-y-auto lg:border-s"}`}
+      >
         <div>
-          <h1 className="text-xl font-semibold text-stone-900">{zoneName || t.title}</h1>
+          <Heading className="text-xl font-semibold text-stone-900">{zoneTitle || t.title}</Heading>
           <p className="mt-1 text-sm text-stone-600">{t.help}</p>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-700">
@@ -283,6 +280,16 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
           <li className="flex items-center gap-2"><Swatch colour={plotColours.taken} />{t.legendTaken}</li>
         </ul>
         {zone?.is_sample && <Notice tone="info">{t.sample}</Notice>}
+        {/* Land that is not drawn yet: the owner draws it and the team adds it. */}
+        <p className="flex flex-wrap items-center gap-x-2 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">
+          {dict.land.mapHint}
+          <Link
+            href={user ? `/${lang}/add-land` : `/${lang}/login?next=${encodeURIComponent(`/${lang}/add-land`)}`}
+            className="font-semibold underline"
+          >
+            {dict.land.mapCta}
+          </Link>
+        </p>
         {loadError && <Notice tone="error">{`${t.loadError} ${explain(loadError, dict)}`}</Notice>}
         {plots.data && plots.data.length === 0 && <Notice tone="info">{t.noPlots}</Notice>}
 
@@ -318,74 +325,6 @@ export function ZoneMapView({ lang, dict }: { lang: Locale; dict: Dictionary }) 
           </section>
         )}
 
-        {farm && farmInfo && (
-          <section aria-live="polite" className="space-y-3 rounded-xl border border-stone-200 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-lg font-semibold">{fill(t.farm, { id: farmInfo.id })}</h2>
-              <button type="button" onClick={() => selectFarm(null)} className="rounded px-2 py-1 text-sm text-stone-500 hover:bg-stone-100">
-                {dict.common.close}
-              </button>
-            </div>
-            <dl className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-stone-50 p-2">
-                <dt className="text-xs text-stone-500">{t.areaLabel}</dt>
-                <dd className="font-semibold">{fill(t.area, { area: formatNumber(farmInfo.ha, lang, 1) })}</dd>
-              </div>
-              <div className="rounded-lg bg-stone-50 p-2">
-                <dt className="text-xs text-stone-500">{t.greenness}</dt>
-                <dd className="font-semibold" dir="ltr">{formatNumber(farmInfo.ndvi, lang, 2)}</dd>
-              </div>
-              <div className="rounded-lg bg-stone-50 p-2">
-                <dt className="text-xs text-stone-500">{t.moisture}</dt>
-                <dd className="font-semibold" dir="ltr">{farmInfo.ndmi === null ? "–" : signed(farmInfo.ndmi)}</dd>
-              </div>
-            </dl>
-            {moisture && (
-              <div className="space-y-1 text-sm">
-                <p className="flex items-center gap-2 font-medium">
-                  <Swatch colour={moistureColours[moisture]} />
-                  {moisture === "drier" ? t.moistureDrier : moisture === "wetter" ? t.moistureWetter : t.moistureUsual}
-                </p>
-                <p className="text-xs text-stone-500">{fill(t.moistureRank, { pct: farmInfo.drierThan ?? 0 })}</p>
-              </div>
-            )}
-            <PalmCount lang={lang} t={t} count={shownCount} onCount={() => startCount(`farm:${farmInfo.id}`, farm.geometry)} />
-            <button
-              type="button"
-              className="text-sm font-medium text-emerald-800 underline"
-              onClick={() => {
-                const bounds = boundsOf([farm.geometry]);
-                if (bounds) setFocus({ bounds, maxZoom: 17 });
-              }}
-            >
-              {t.zoomTo}
-            </button>
-          </section>
-        )}
-
-        <section className="space-y-2 rounded-xl bg-stone-50 p-4">
-          <h2 className="font-semibold text-stone-900">{t.farmsTitle}</h2>
-          {farms.data && (
-            <p className="text-sm text-stone-600">
-              {fill(t.farmsLead, {
-                count: formatNumber(farms.data.meta.count, lang),
-                from: formatDate(farms.data.meta.imagesFrom, lang),
-                to: formatDate(farms.data.meta.imagesTo, lang),
-              })}
-            </p>
-          )}
-          {farms.error && <Notice tone="error">{t.farmsLoadError}</Notice>}
-          <p className="text-xs text-stone-500">{t.farmsLegend}</p>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-700">
-            <li className="flex items-center gap-2"><Swatch colour={moistureColours.drier} />{t.legendDrier}</li>
-            <li className="flex items-center gap-2"><Swatch colour={moistureColours.usual} />{t.legendUsual}</li>
-            <li className="flex items-center gap-2"><Swatch colour={moistureColours.wetter} />{t.legendWetter}</li>
-          </ul>
-          <button type="button" className={`${buttonClass.secondary} w-full`} onClick={() => setFocus({ bounds: AL_DHAFRA_BOUNDS, maxZoom: 9 })}>
-            {t.showRegion}
-          </button>
-          <p className="text-xs text-stone-500">{farms.data?.meta.attribution}</p>
-        </section>
       </aside>
 
       {requesting && selected && user && (

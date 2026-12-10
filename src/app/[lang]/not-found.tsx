@@ -7,6 +7,9 @@ export default function NotFound() {
       <p lang="ar" dir="rtl" className="text-stone-600">
         الصفحة غير موجودة
       </p>
+      <p lang="ur" dir="rtl" className="text-stone-600">
+        صفحہ نہیں ملا
+      </p>
       <Link href="/en" className="text-emerald-800 underline">
         Back to the start
       </Link>

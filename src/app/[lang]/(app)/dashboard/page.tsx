@@ -12,8 +12,10 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dashb
   const dict = getDictionary(lang);
   return (
     // The open tab lives in the URL (?tab=team).
-    <Suspense fallback={<Spinner label={dict.common.loading} />}>
-      <Dashboard lang={lang} dict={dict} />
-    </Suspense>
+    <div className="flex-1 px-4 py-6 lg:px-8">
+      <Suspense fallback={<Spinner label={dict.common.loading} />}>
+        <Dashboard lang={lang} dict={dict} />
+      </Suspense>
+    </div>
   );
 }

@@ -8,6 +8,42 @@ export type MemberRole = "owner" | "worker";
 
 export type Polygon = { type: "Polygon"; coordinates: number[][][] };
 
+export type LandStatus = "pending" | "approved" | "rejected" | "withdrawn";
+
+/** Land an owner drew because it was not on the map yet (the land_request_list view). */
+/** Totals of the water saved, from the public water_impact function. */
+export type WaterImpact = {
+  plots: number;
+  palms: number;
+  waterings: number;
+  since: string | null;
+  litres_before: number | string;
+  litres_given: number | string;
+};
+
+export type LandRequest = {
+  id: string;
+  user_id: string;
+  email: string | null;
+  full_name: string;
+  registry_number: string;
+  note: string | null;
+  document_path: string;
+  status: LandStatus;
+  decision_reason: string | null;
+  created_at: string;
+  decided_at: string | null;
+  geojson: Polygon;
+  area_m2: number;
+  plot_id: string | null;
+  plot_code: string | null;
+  /** The zone of the nearest plot, where the land most likely belongs. */
+  nearest_zone_id: string | null;
+  /** What the owner drew, when the team has corrected the outline since. */
+  drawn_geojson: Polygon | null;
+  edited_at: string | null;
+};
+
 export type Zone = {
   id: string;
   code: string;

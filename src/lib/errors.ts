@@ -21,6 +21,10 @@ export function explain(error: Problem | unknown, dict: Dictionary): string {
   if (code === "23505" && message.includes("zones")) return t.badZone;
   if (code === "23505" || message.includes("plot_requests_one_live_per_plot")) return t.plotNotAvailable;
   if (message.includes("row-level security") && message.includes("plot_requests")) return t.plotNotAvailable;
+  if (message.includes("overlaps a plot already on the map")) return t.landOverlap;
+  if (message.includes("3 land requests waiting")) return t.tooManyLand;
+  if (message.includes("upload the ownership document")) return t.uploadFirst;
+  if (message.includes("choose the zone")) return t.chooseZone;
   if (message.includes("overlap")) return t.overlap;
   if (message.includes("stay fixed")) return t.numbersFixed;
   if (message.includes("has requests")) return t.plotHasRequests;

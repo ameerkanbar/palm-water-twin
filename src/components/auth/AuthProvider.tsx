@@ -96,7 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    await supabase?.auth.signOut();
+    // This browser only: the same account stays signed in on the owner's other devices.
+    await supabase?.auth.signOut({ scope: "local" });
     await load(null);
   }, [load]);
 

@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { SignedIn, SignedOut } from "@/components/auth/ForAccount";
+import { LiveImpact } from "@/components/LiveImpact";
 import { LiwaPhoto } from "@/components/LiwaPhoto";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ZoneMapView } from "@/components/map/ZoneMapView";
 import { getDictionary, hasLocale } from "@/i18n/dictionaries";
 import type { PhotoId } from "@/lib/liwaPhotos";
 
@@ -34,12 +37,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <p className="mt-4 max-w-2xl text-lg text-white/90 sm:text-xl">{home.lead}</p>
             <p className="mt-3 max-w-2xl text-white/75">{home.body}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href={`/${lang}/map`}
+              {/* A plain link: the browser scrolls to the map on this same page. */}
+              <a
+                href="#map"
                 className="rounded-lg bg-emerald-800 px-5 py-3 font-medium text-white hover:bg-emerald-900"
               >
                 {home.cta}
-              </Link>
+              </a>
               <SignedIn>
                 <Link href={`/${lang}/my`} className={heroSecondary}>
                   {home.myPlotsCta}
@@ -59,12 +63,29 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           <dl className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
             {home.stats.map((stat) => (
               <div key={stat.value} className="border-s-2 border-amber-400/70 ps-4">
-                <dt className="plot-number text-3xl font-semibold text-amber-300">{stat.value}</dt>
+                <dt className="text-3xl font-semibold tabular-nums text-amber-300">{stat.value}</dt>
                 <dd className="mt-2 text-sm text-white/85">{stat.label}</dd>
                 {stat.source && <dd className="mt-1 text-xs text-white/55">{stat.source}</dd>}
               </div>
             ))}
           </dl>
+        </section>
+
+        {/* What the farms using the app have saved so far, live from the database. */}
+        <LiveImpact lang={lang} dict={dict} />
+
+        {/* The zone map: anyone can look; requesting a plot happens in the control panel. */}
+        <section id="map" aria-labelledby="map-title" className="scroll-mt-16 bg-[#faf7f0]">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
+            <h2 id="map-title" className="text-3xl font-semibold tracking-tight text-stone-900">{home.mapTitle}</h2>
+            <p className="mt-3 max-w-2xl text-stone-600">{home.mapLead}</p>
+            <div className="mt-8">
+              {/* The selected plot lives in the URL (?plot=20), read after the static page. */}
+              <Suspense fallback={<div className="h-[55dvh] animate-pulse rounded-2xl bg-stone-300 md:h-[640px]" />}>
+                <ZoneMapView lang={lang} dict={dict} variant="section" />
+              </Suspense>
+            </div>
+          </div>
         </section>
 
         {/* The problem. */}
@@ -114,7 +135,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           <ol className="mt-10 grid gap-6 sm:grid-cols-3">
             {home.steps.map((step, index) => (
               <li key={step.title} className="relative border-t-2 border-amber-600 pt-5">
-                <span className="plot-number text-4xl font-semibold text-amber-700/80">
+                <span className="text-4xl font-semibold tabular-nums text-amber-700/80">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <h3 className="mt-2 text-lg font-semibold text-stone-900">{step.title}</h3>
@@ -180,12 +201,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">{home.ctaTitle}</h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/85">{home.ctaBody}</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link
-                href={`/${lang}/map`}
+              {/* A plain link: the browser scrolls to the map on this same page. */}
+              <a
+                href="#map"
                 className="rounded-lg bg-white px-5 py-3 font-medium text-emerald-900 hover:bg-stone-100"
               >
                 {home.cta}
-              </Link>
+              </a>
               <SignedIn>
                 <Link href={`/${lang}/my`} className={heroSecondary}>
                   {home.myPlotsCta}

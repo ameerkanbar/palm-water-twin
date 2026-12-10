@@ -22,10 +22,36 @@ html[lang="ar"] body {
     system-ui, sans-serif;
 }
 
+html[lang="ur"] body {
+  font-family: var(--font-noto-urdu), var(--font-geist-sans), ui-sans-serif,
+    system-ui, sans-serif;
+  line-height: 1.7;
+}
+
 /* Plot numbers on the maps. Clicks pass through to the plot underneath. */
 .plot-number {
   pointer-events: none;
   font: 700 13px/1 var(--font-geist-sans), ui-sans-serif, sans-serif;
   color: #fff;
   text-shadow: 0 0 3px #1c1917, 0 0 2px #1c1917, 0 0 1px #1c1917;
+}
+
+/* Tailwind 4 leaves buttons with the arrow cursor; anything clickable shows the hand. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary,
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  label:has(> input[type="radio"]:not(:disabled)) {
+    cursor: pointer;
+  }
+}
+
+/* Links to a section of the same page (the home page map) glide there, unless motion is turned down. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

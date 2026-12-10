@@ -8,6 +8,7 @@ import { Card, Notice, Spinner } from "../ui";
 import { DoneButton } from "./DoneButton";
 import { PlotAmount } from "./PlotLitres";
 import { useFarm } from "./useFarm";
+import { WorkerMessage } from "./WorkerMessage";
 
 export function TodayView({ lang, dict }: { lang: Locale; dict: Dictionary }) {
   const { today, plots, needs, logs, userId } = useFarm();
@@ -44,6 +45,11 @@ export function TodayView({ lang, dict }: { lang: Locale; dict: Dictionary }) {
                 dict={dict}
                 onChange={() => logs.mutate()}
               />
+              {need && (
+                <div className="w-full border-t border-stone-100 pt-3">
+                  <WorkerMessage number={plot.number} perPalm={need.litres_per_palm} palms={plot.palm_count} day={today} lang={lang} dict={dict} />
+                </div>
+              )}
             </Card>
           </li>
         );
