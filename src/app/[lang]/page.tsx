@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SignedIn, SignedOut } from "@/components/auth/ForAccount";
+import { LiveImpact } from "@/components/LiveImpact";
 import { LiwaPhoto } from "@/components/LiwaPhoto";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -69,6 +70,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             ))}
           </dl>
         </section>
+
+        {/* What the farms using the app have saved so far, live from the database. */}
+        <LiveImpact lang={lang} dict={dict} />
 
         {/* The zone map: anyone can look; requesting a plot happens in the control panel. */}
         <section id="map" aria-labelledby="map-title" className="scroll-mt-16 bg-[#faf7f0]">

@@ -185,6 +185,9 @@ await fails("adding an unknown email explains what to do", A, "select public.add
 await ok("owner adds a worker", A, "select public.add_plot_worker($1, ' W@test.local ')", [P24]);
 await ok("worker sees the plot", W, "select code, role from public.my_plots", [], (r) => r.length === 1 && r[0].role === "worker");
 await ok("worker presses Done", W, logSql, [P24]);
+await ok("anyone sees the water saved so far, as totals only", "anon", "select * from public.water_impact()", [],
+  (r) => r.length === 1 && r[0].plots === 1 && r[0].palms === 130 && r[0].waterings === 1 &&
+    Number(r[0].litres_before) === 42900 && Number(r[0].litres_given) === 32890);
 await ok("worker's update changes nothing", W, "update public.plot_details set palm_count = 1 where plot_id = $1 returning plot_id", [P24], (r) => r.length === 0);
 await ok("owner lists people on the plot", A, "select email, role from public.plot_people($1)", [P24], (r) => r.length === 2);
 await ok("B gets no people list", B, "select * from public.plot_people($1)", [P24], (r) => r.length === 0);

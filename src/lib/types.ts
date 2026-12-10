@@ -11,6 +11,16 @@ export type Polygon = { type: "Polygon"; coordinates: number[][][] };
 export type LandStatus = "pending" | "approved" | "rejected" | "withdrawn";
 
 /** Land an owner drew because it was not on the map yet (the land_request_list view). */
+/** Totals of the water saved, from the public water_impact function. */
+export type WaterImpact = {
+  plots: number;
+  palms: number;
+  waterings: number;
+  since: string | null;
+  litres_before: number | string;
+  litres_given: number | string;
+};
+
 export type LandRequest = {
   id: string;
   user_id: string;

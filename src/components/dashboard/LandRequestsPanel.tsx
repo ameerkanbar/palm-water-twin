@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import useSWR from "swr";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
+import { countPalms } from "@/lib/closeupCount";
 import { fetchLandRequests, fetchZonePlots, fetchZones } from "@/lib/data";
 import { openDocument } from "@/lib/documents";
 import { explain } from "@/lib/errors";
@@ -111,6 +112,7 @@ function LandRequestCard({
   const zone = zoneId || zones[0]?.id || "";
   const plots = useSWR(showMap && zone ? ["plots", zone] : null, ([, id]) => fetchZonePlots(id));
   const [busy, setBusy] = useState(false);
+  const [counting, setCounting] = useState(false);
   // The outline being corrected, until it is saved or dropped.
   const [shape, setShape] = useState<Polygon | null>(null);
   const editing = shape !== null && request.status === "pending";
@@ -142,13 +144,34 @@ function LandRequestCard({
       zone: approve ? zone : null,
       reason,
     });
-    setBusy(false);
-    if (error) return onError(explain(error, dict));
+    if (error) {
+      setBusy(false);
+      return onError(explain(error, dict));
+    }
     if (approve && data) {
       // The new plot's code, from the refreshed list.
-      const fresh = await supabase.from("land_request_list").select("plot_code").eq("id", request.id).single();
-      onDecided(fill(t.added, { code: fresh.data?.plot_code ?? "" }));
+      const fresh = await supabase.from("land_request_list").select("plot_code, plot_id").eq("id", request.id).single();
+      const added = fill(t.added, { code: fresh.data?.plot_code ?? "" });
+      // Count the palms on the close-up image, so the daily job can give the
+      // plot its water from tomorrow. The owner can correct the number.
+      let palms = 0;
+      if (fresh.data?.plot_id) {
+        setCounting(true);
+        try {
+          palms = (await countPalms(request.geojson)).palms.length;
+          if (palms > 0) {
+            const saved = await supabase.from("plot_details").upsert({ plot_id: fresh.data.plot_id, palm_count: palms }, { onConflict: "plot_id" });
+            if (saved.error) palms = 0;
+          }
+        } catch {
+          palms = 0;
+        }
+        setCounting(false);
+      }
+      setBusy(false);
+      onDecided(`${added} ${palms > 0 ? fill(t.palmsCounted, { count: formatNumber(palms, lang) }) : t.palmsLater}`);
     } else {
+      setBusy(false);
       onDecided(dict.land.status.rejected);
     }
   };
@@ -258,7 +281,7 @@ function LandRequestCard({
             </select>
           </label>
           <button type="button" disabled={busy || !zone} onClick={() => decide(true)} className={buttonClass.primary}>
-            {busy ? t.adding : t.approve}
+            {counting ? t.countingPalms : busy ? t.adding : t.approve}
           </button>
           <button type="button" disabled={busy} onClick={() => decide(false)} className={buttonClass.danger}>
             {t.turnDown}

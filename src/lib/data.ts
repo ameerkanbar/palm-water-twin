@@ -1,7 +1,7 @@
 // Every read the app makes, in one place. Row Level Security decides what
 // each person gets back; these functions only shape the queries.
 import { supabase } from "./supabase";
-import type { Alert, LandRequest, MapPlot, MyPlot, OverviewRow, Person, PlotRequest, Reading, TeamMember, WaterLog, WaterNeed, Zone } from "./types";
+import type { Alert, LandRequest, MapPlot, MyPlot, OverviewRow, Person, PlotRequest, Reading, TeamMember, WaterImpact, WaterLog, WaterNeed, Zone } from "./types";
 
 function client() {
   if (!supabase) throw new Error("Supabase is not configured");
@@ -13,6 +13,12 @@ async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): P
   if (error) throw error;
   return data as T;
 }
+
+/** The water saved so far on every farm, as totals only. Anyone may read it. */
+export const fetchWaterImpact = async () => {
+  const [row] = await rows<WaterImpact[]>(client().rpc("water_impact"));
+  return row ?? null;
+};
 
 export const fetchZones = () =>
   rows<Zone[]>(client().from("zones").select("id, code, name_en, name_ar, is_sample").order("is_sample").order("code"));
