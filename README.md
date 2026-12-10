@@ -14,14 +14,14 @@ Many Liwa date farms water by habit, not by need.
 
 ## What we are building
 
-The zone is split into numbered plots on a satellite map. Anyone can browse it. A plot owner logs in, taps their plot and sends their name, the plot number in the registry and an ownership document. The plot turns **yellow** while the team checks the request, then **grey** once it is confirmed, and it joins the owner's account. From then on the owner and their workers get a daily amount of water per palm from the weather, satellite readings of the plot, alerts, and a Done button. Nothing has to be installed on the farm.
+The zone is split into numbered plots on a satellite map, right on the home page. Anyone can browse it. A plot owner logs in, taps their plot and sends their name, the plot number in the registry and an ownership document. The plot turns **yellow** while the team checks the request, then **grey** once it is confirmed, and it joins the owner's account. From then on the owner and their workers get a daily amount of water per palm from the weather, satellite readings of the plot, alerts, and a Done button. An owner whose land is not on the map yet draws it and sends the same details; the team checks the outline against the site plan and adds it as their plot. Nothing has to be installed on the farm.
 
 | Part | Status |
 | --- | --- |
 | Zone map with numbered plots (white available, yellow under review, grey taken) | Works |
 | Log in and create an account (email and password) | Works |
 | Plot request: name, registry number and ownership document in a private store | Works |
-| One sign-in page for everyone; the role decides where it opens (control panel at `/dashboard` for the team) | Works |
+| One sign-in page and one control panel for everyone; the role decides which pages it shows | Works |
 | Map layers: a close-up image where single palms show, Sentinel-2 2025, and the newest Sentinel-2 greenness or moisture | Works |
 | Count the palms on any plot or green area, from the close-up image, in the browser | Works; the close-up's licence is to be confirmed before release |
 | Farms seen from space: every green area in Al Dhafra's farming belt with its size, greenness and moisture (`npm run farms`) | A data file only; the zone map shows just the zone's own plots |
@@ -53,13 +53,15 @@ The zone is split into numbered plots on a satellite map. Anyone can browse it. 
 
 ## Roles and the control panel
 
-Everyone signs in on the same page (`/en/login`, `/ar/login`), and the account's role decides where it opens: admins and super admins land in the control panel (`/en/dashboard`, `/ar/dashboard`), everyone else on their plots. Only admins and super admins see the control panel in the menu. The roles are checked in the database, not only in the screens:
+Everyone signs in on the same page (`/en/login`, `/ar/login`) and works in the same control panel, with a side menu. The account's role decides which pages the menu shows and where it opens: admins and super admins land on the team pages (`/en/dashboard`, `/ar/dashboard`), everyone else on their plots (`/en/my`). A user who opens a team page's address is sent to their plots. The roles are checked in the database, not only in the screens:
 
 | Role | Sees and does |
 | --- | --- |
-| User (no team role) | Their own plots, requests, alerts and watering log. If they open the control panel's address, it tells them it is for the team only. |
-| Admin | Plot requests with their documents: confirm, or turn down with a reason. Nothing else. |
-| Super admin | Everything: requests and revoking, all plots with owners and water data, drawing, numbering and removing plots, new zones, the team (add, change role, remove) and the daily job. There is always at least one super admin. |
+| User (no team role) | **My farm**: their plots and requests, Today with the Done button, alerts, Choose a plot (the zone map, to request a plot) and Add my land (draw land that is not on the map yet). |
+| Admin | My farm, plus **Plot requests** with their documents: confirm, or turn down with a reason. Nothing else. |
+| Super admin | Everything: plot requests and revoking, land requests (correct the outline on the map or from the site plan's coordinates, then add it to a zone as the owner's plot), the overview, all plots with owners and water data, drawing, numbering and removing plots, new zones, the team (add, change role, remove) and the daily job. There is always at least one super admin. |
+
+Logging out ends the session on this device only.
 
 A new team member first creates an account on the website; a super admin then adds their email in **Team**.
 
@@ -78,6 +80,12 @@ Run the daily job's demo on two sample plots, and its tests:
 ```bash
 python3 job/run_daily.py --demo
 python3 -m unittest discover -s job
+```
+
+Check the database rules (Row Level Security, the request and land functions) on a local Postgres with PostGIS in memory; nothing touches the real project:
+
+```bash
+npm run test:db
 ```
 
 Outline the farms of Al Dhafra again from the newest images (about 10 minutes, 3,700 tile requests), and run the palm-counting and outline tests:

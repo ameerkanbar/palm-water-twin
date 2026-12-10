@@ -12,7 +12,7 @@
     "test:db": "node tests/db/rules.test.mjs",
     "test:api": "node tests/api/scenarios.mjs",
     "test:job": "python3 -m unittest discover -s job",
-    "test:sat": "node --test tests/sat/",
+    "test:sat": "node --test \"tests/sat/*.test.mjs\"",
     "farms": "node scripts/farms-from-space.mjs"
   },
   "dependencies": {
