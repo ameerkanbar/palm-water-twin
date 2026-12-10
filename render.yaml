@@ -1,0 +1,24 @@
+# Render Blueprint: the web app as one Node service, built from master.
+# The two Supabase values are asked for when the Blueprint is created
+# (sync: false), so no key lives in the repository. They are public values
+# (the publishable key is meant for the browser) but are set in Render.
+services:
+  - type: web
+    name: palm-water-twin
+    runtime: node
+    plan: free
+    region: singapore # nearest to the Supabase project (Mumbai)
+    branch: master
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /en
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false

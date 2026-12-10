@@ -120,7 +120,7 @@ Never commit a real password or secret key: the repository is public.
 
 ## Deploy
 
-Import the repository into Vercel, add the `NEXT_PUBLIC_*` variables from `.env.example`, and deploy. `npm run build` copies MapLibre's worker file into `public/` first.
+The app runs on [Render](https://render.com) from `render.yaml`: in Render choose **New → Blueprint**, pick this repository, and give the two values it asks for, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. It builds with `npm ci && npm run build` and starts with `npm start`. Then add the live address to Supabase under **Authentication → URL Configuration** (Site URL and Redirect URLs), so confirmation emails lead back to it. Any Node host works the same way, Vercel included; `npm run build` copies MapLibre's worker file into `public/` first.
 
 ## Data and credits
 
