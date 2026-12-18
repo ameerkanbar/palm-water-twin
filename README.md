@@ -4,6 +4,13 @@ Satellite-guided watering schedules for date farms in the Liwa oasis, Al Dhafra,
 
 **Tatweer Hackathon 2026 · Track 1: Environment · Team Return zero**
 
+## Try it
+
+- **Live app:** https://palm-water-twin.onrender.com (English `/en`, Arabic `/ar`, Urdu `/ur`). When nobody has opened it for a while, the first page can take up to a minute to wake up.
+- **Without an account:** browse the zone map on the home page, open any plot, press **Count the palms**, and switch the map to the newest Sentinel-2 greenness or moisture layer.
+- **With an account:** create one on the sign-in page, request a plot with a document, and follow it in the control panel: the plot page with today's litres per palm and the plan by section, Today with the Done button, alerts and the WhatsApp message for the worker.
+- **Code:** everything in this repository runs locally too, see [Run it locally](#run-it-locally).
+
 ## The problem
 
 Many Liwa date farms water by habit, not by need.
@@ -43,6 +50,47 @@ The plot owner's view, with the sample data on plot LW2-005.
 ![A plot's watering plan: each section's litres for the day, orange drier and blue wetter than the rest of the plot](docs/screenshots/plot-watering-plan.jpg)
 
 ![Today in Urdu, with the Done button and a ready WhatsApp message for the worker](docs/screenshots/today-urdu-whatsapp.jpg)
+
+## Changes since Milestone 2
+
+At Milestone 2 (10 December) the zone map, plot requests, the control panel and the daily job worked on sample plots. Since then:
+
+- **A real zone instead of sample plots.** The Liwa farms zone (LW2) has one plot for each real walled farm block north of Liwa, traced on the close-up image. The sample zone is retired, and the map shows only the zone's own plots.
+- **Land that is not on the map.** An owner draws their land and sends their documents. A super admin corrects the outline by moving its corners on the map, or by typing the exact corners from the site plan in UTM or degrees, then adds it to a zone as the owner's plot. Its palms are counted when it is added, so its water starts the next morning.
+- **A better water figure.** Litres per palm now count only the ground one palm's crown covers (FAO-56 chapter 9, for orchards), not the whole plot divided by the number of palms. The old way gave 300 to 400 L a day in December; now it is 60 to 90 L in winter and up to about 190 L in summer, close to what date palms were measured to use in the UAE.
+- **A plan by section.** The plot page splits each plot into 3 x 3 parts and gives each part its own litres from the newest clear Sentinel-2 moisture reading: drier parts get more, wetter parts less. It shows the whole plot's litres too, and warns when the current amount is implausible for one palm.
+- **Live weather on the plot page,** from Open-Meteo: today's ET0 and temperature, and the days ahead.
+- **Urdu for the farm workers,** many of whom come from South Asia, next to English and Arabic, with a ready WhatsApp message of today's amount in each language.
+- **Water saved, live on the home page.** Only totals, from every Done a worker presses, never who saved it.
+- **One control panel for every role,** with a side menu and an overview, sessions kept in cookies, and logging out of one browser only.
+- **Alerts you can hear,** with a sound of their own, and a site icon for phones.
+- **Deployed on Render** from a Blueprint (`render.yaml`), so the judges can open it.
+- **A demo video** with narration, and a simulated test on a real plot (below).
+
+### Details we did not cover before
+
+- **Clouds do not raise false alarms.** Each reading measures how much of the plot the scene classification layer marks as cloud or shadow, and drops readings above 10%. On 16 Nov 2026 clouds covered 98% of a Liwa test farm and would have raised a false dry-soil alert.
+- **Two images must agree.** One image can be off with no cloud, so a dry-soil alert needs two images in a row.
+- **Sentinel-2 passes over Liwa every 2 to 5 days.** Plot 20 had 7 clear images between 21 November and 16 December, so the plan by section is never more than a few days old.
+- **The palm count is checked by eye.** On a walled Liwa farm it found 354 palms where a check by eye found one mark on each crown. It runs in the browser and stores nothing from the close-up image.
+- **Privacy by design.** Visitors see plot shapes and colours, never who owns a plot. Ownership documents sit in a private store, and the team opens them with links that expire after two minutes. Every rule is enforced in the database, not only in the screens.
+
+## Simulated test on plot 20 (not a real test)
+
+We could not get a farm to run the app for weeks before the deadline, and the organisers told us we may show a simulated test instead. **This is not a real test and not real data.** It shows what the app is built to do, on a real plot.
+
+![Plot 20, simulated test: greenness and moisture over 15 days and the water given each day. Illustrative images, not real data.](docs/simulated-test/plot20-simulated-test.jpg)
+
+- **The plot is real.** Plot 20 in the Liwa farms zone is a 3.97 ha walled farm. The app counts about 319 palms on it.
+- **The starting point is real.** The first image is drawn from the real Sentinel-2 image of 16 December 2026: greenness (NDVI) 0.256 and moisture (NDMI) -0.024 on average, and 5 of the plot's 9 parts below our dry-soil line (NDMI -0.03).
+- **The need is the app's own figure.** With Liwa's ET0 of 3.19 mm on 14 December, the 319 palms need about 22,700 L a day, 71 L a palm.
+- **The rest is simulated.** We assumed the owner starts at twice that need on a fixed timer, as many Liwa farms do, and then follows the app's daily amount and plan by section. Over 15 days (shown as 3 to 18 December), the water given falls from 45,400 to 25,000 L a day (-45%, about 200 m³ saved), the dry parts go from 5 to 0, and greenness rises from 0.26 to 0.41.
+
+What the simulation taught us:
+
+- **Owners think in pump minutes, not litres.** "25,000 L" is hard to set on a timer. Next: the owner enters the pump's flow once, and the app shows run time.
+- **The plan must sit on the plot photo.** Numbers for "part 4 of 9" mean little without seeing where part 4 is.
+- **Each alert needs one action,** such as "water this part ten minutes longer today", not only "dry soil".
 
 ## How it works
 
