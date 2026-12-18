@@ -82,7 +82,7 @@ At Milestone 2 (10 December) the zone map, plot requests, the control panel and 
 
 This test demonstrates how our application uses satellite imagery and environmental data to monitor agricultural conditions, estimate palm water requirements, and generate optimized irrigation schedules.
 
-![Plot 20 irrigation analysis]<img width="2058" height="1260" alt="plot20" src="https://github.com/user-attachments/assets/a72adb91-77cf-49d2-a51f-4585e62d5ceb" />
+<img width="2058" height="1260" alt="plot20" src="https://github.com/user-attachments/assets/a72adb91-77cf-49d2-a51f-4585e62d5ceb" />
 
 - **Real agricultural plot:** Plot 20 is a 3.97-hectare walled farm in the Liwa farms zone, containing approximately 319 palm trees.
 - **Satellite-based monitoring:** The system analyzes Sentinel-2 satellite imagery to calculate vegetation health (NDVI) and moisture conditions (NDMI) across the farm. The baseline satellite data shows an average NDVI of 0.256 and NDMI of -0.024, with 5 out of 9 monitored sections classified below the dry-soil threshold.
