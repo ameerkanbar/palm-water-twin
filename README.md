@@ -6,6 +6,7 @@ Satellite-guided watering schedules for date farms in the Liwa oasis, Al Dhafra,
 
 ## Try it
 
+- **Demo video (1:26):** https://youtu.be/Q3wm4XzqymU
 - **Live app:** https://palm-water-twin.onrender.com (English `/en`, Arabic `/ar`, Urdu `/ur`). When nobody has opened it for a while, the first page can take up to a minute to wake up.
 - **Without an account:** browse the zone map on the home page, open any plot, press **Count the palms**, and switch the map to the newest Sentinel-2 greenness or moisture layer.
 - **With an account:** create one on the sign-in page, request a plot with a document, and follow it in the control panel: the plot page with today's litres per palm and the plan by section, Today with the Done button, alerts and the WhatsApp message for the worker.
