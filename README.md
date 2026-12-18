@@ -103,7 +103,7 @@ Over the simulated period (3–18 December 2026):
 
 ### Key System Capabilities Demonstrated
 
-The simulation demonstrates three important capabilities of the application:
+The test demonstrates three important capabilities of the application:
 
 1. **Satellite-driven monitoring:** Automatically identifies variations in vegetation health and soil moisture across different sections of a farm.
 2. **Intelligent irrigation scheduling:** Calculates daily water requirements and generates section-specific watering recommendations instead of relying on fixed irrigation timers.
@@ -111,7 +111,7 @@ The simulation demonstrates three important capabilities of the application:
 
 ### Project Outcome
 
-This simulation demonstrates how satellite imagery, environmental data, and intelligent irrigation scheduling can work together to reduce unnecessary water consumption while supporting healthier and more consistent palm growth.
+This test demonstrates how satellite imagery, environmental data, and intelligent irrigation scheduling can work together to reduce unnecessary water consumption while supporting healthier and more consistent palm growth.
 ## How it works
 
 - **App** (`src/`): Next.js 16, English at `/en`, Arabic at `/ar` and Urdu at `/ur` (for the farm workers, many of whom come from South Asia; the Urdu text still needs a check by a native reader). MapLibre GL draws the plots over Sentinel-2 imagery; Terra Draw draws new plots in the control panel. Data is read with SWR.
