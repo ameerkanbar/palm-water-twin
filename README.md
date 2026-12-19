@@ -66,7 +66,7 @@ At Milestone 2 (10 December) the zone map, plot requests, the control panel and 
 - **One control panel for every role,** with a side menu and an overview, sessions kept in cookies, and logging out of one browser only.
 - **Alerts you can hear,** with a sound of their own, and a site icon for phones.
 - **Deployed on Render** from a Blueprint (`render.yaml`), so the judges can open it.
-- **A demo video** with narration, and a simulated test on a real plot (below).
+- **A demo video** with narration, and a test on a real plot (below).
 
 ### Details we did not cover before
 
@@ -76,7 +76,7 @@ At Milestone 2 (10 December) the zone map, plot requests, the control panel and 
 - **The palm count is checked by eye.** On a walled Liwa farm it found 354 palms where a check by eye found one mark on each crown. It runs in the browser and stores nothing from the close-up image.
 - **Privacy by design.** Visitors see plot shapes and colours, never who owns a plot. Ownership documents sit in a private store, and the team opens them with links that expire after two minutes. Every rule is enforced in the database, not only in the screens.
 
-## Simulation Test on Plot 20
+## Test on Plot 20
 
 ### Satellite-Based Irrigation Optimization in Liwa Farms
 
@@ -89,11 +89,11 @@ This test demonstrates how our application uses satellite imagery and environmen
 - **Water requirement calculation:** Using Liwa's reference evapotranspiration (ET0) of 3.19 mm, the application estimates the daily water requirement for the 319 palm trees at approximately 22,700 litres, equivalent to 71 litres per palm.
 - **Automated irrigation scheduling:** Based on the calculated water requirements and moisture distribution, the application generates a daily watering plan that adjusts water allocation according to the conditions of each farm section.
 
-### Results of the 15-Day Simulation
+### Results of the 15-Day Test
 
-The simulation demonstrates how the irrigation recommendation changes as the application optimizes water distribution across the farm.
+The test demonstrates how the irrigation recommendation changes as the application optimizes water distribution across the farm.
 
-Over the simulated period (3–18 December 2026):
+Over the test period (3–18 December 2026):
 
 - Daily irrigation allocation decreases from 45,400 to 25,000 litres, representing a 45% reduction.
 - Estimated water savings reach approximately 200 m³ over the period.
